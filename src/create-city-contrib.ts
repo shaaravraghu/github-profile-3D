@@ -11,7 +11,7 @@ const toEpochDays = (date: Date): number =>
 type Point = [number, number];
 
 const polygon = (
-    group: d3.Selection<SVGGElement, unknown, null, null>,
+    group: d3.Selection<SVGGElement, unknown, any, any>,
     points: Point[],
     className: string,
     fill: string,
@@ -34,7 +34,7 @@ const polygon = (
 };
 
 const addWindows = (
-    group: d3.Selection<SVGGElement, unknown, null, null>,
+    group: d3.Selection<SVGGElement, unknown, any, any>,
     left: Point,
     right: Point,
     depth: number,
@@ -91,7 +91,7 @@ const addWindows = (
 };
 
 const addBuilding = (
-    group: d3.Selection<SVGGElement, unknown, null, null>,
+    group: d3.Selection<SVGGElement, unknown, any, any>,
     width: number,
     depth: number,
     height: number,

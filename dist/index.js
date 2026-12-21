@@ -406,6 +406,208 @@ exports.create3DContrib = create3DContrib;
 
 /***/ }),
 
+/***/ 39483:
+/***/ (function(__unused_webpack_module, exports, __nccwpck_require__) {
+
+"use strict";
+
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.createCityContrib = void 0;
+const d3 = __importStar(__nccwpck_require__(85871));
+const util = __importStar(__nccwpck_require__(71010));
+const ANGLE = 30;
+const toEpochDays = (date) => Math.floor(date.getTime() / (24 * 60 * 60 * 1000));
+const polygon = (group, points, className, fill, stroke = 'rgba(20, 30, 25, 0.25)') => {
+    group.append('polygon')
+        .attr('points', points
+        .map(([x, y]) => `${util.toFixed(x)},${util.toFixed(y)}`)
+        .join(' '))
+        .attr('class', className)
+        .attr('fill', fill)
+        .attr('stroke', stroke)
+        .attr('stroke-width', 0.45)
+        .attr('stroke-linejoin', 'round');
+};
+const addWindows = (group, left, right, depth, height, rows, windowColor) => {
+    const columns = 2;
+    const dx = right[0] - left[0];
+    const dy = right[1] - left[1];
+    const stepX = dx / columns;
+    const stepY = dy / columns;
+    const rowHeight = height / (rows + 0.4);
+    const windowHeight = Math.min(5, rowHeight * 0.48);
+    for (let row = 0; row < rows; row++) {
+        const vertical = rowHeight * (row + 0.55);
+        for (let col = 0; col < columns; col++) {
+            const start = 0.15 + col * 0.48;
+            const end = start + 0.25;
+            const p1 = [
+                left[0] + dx * start,
+                left[1] + dy * start + vertical,
+            ];
+            const p2 = [
+                left[0] + dx * end,
+                left[1] + dy * end + vertical,
+            ];
+            const p3 = [
+                p2[0],
+                p2[1] + windowHeight,
+            ];
+            const p4 = [
+                p1[0],
+                p1[1] + windowHeight,
+            ];
+            polygon(group, [p1, p2, p3, p4], 'city-window', windowColor, 'rgba(10, 25, 20, 0.2)');
+        }
+    }
+};
+const addBuilding = (group, width, depth, height, roofColor, level) => {
+    const wallLeft = d3.rgb(roofColor).darker(0.65).formatHex();
+    const wallRight = d3.rgb(roofColor).darker(1.15).formatHex();
+    const windowColor = level >= 3 ? '#f9f0c4' : '#e5f5ed';
+    // Isometric roof vertices.
+    const A = [-width, depth];
+    const B = [0, depth * 2];
+    const C = [width, depth];
+    const D = [0, 0];
+    // Left façade.
+    polygon(group, [
+        A,
+        B,
+        [B[0], B[1] + height],
+        [A[0], A[1] + height],
+    ], 'city-wall city-wall-left', wallLeft);
+    // Right façade.
+    polygon(group, [
+        B,
+        C,
+        [C[0], C[1] + height],
+        [B[0], B[1] + height],
+    ], 'city-wall city-wall-right', wallRight);
+    // Windows on both façades.
+    const rows = Math.max(1, Math.min(12, Math.floor(height / 10)));
+    addWindows(group, A, B, depth, height, rows, windowColor);
+    addWindows(group, B, C, depth * 2, height, rows, windowColor);
+    // Rooftop structures for taller buildings.
+    if (height > 34) {
+        const roofWidth = width * 0.34;
+        const roofDepth = depth * 0.34;
+        const roofHeight = Math.min(12, height * 0.15);
+        const roofA = [
+            -roofWidth,
+            depth * 0.8,
+        ];
+        const roofB = [
+            0,
+            depth * 0.8 + roofDepth,
+        ];
+        const roofC = [
+            roofWidth,
+            depth * 0.8,
+        ];
+        const roofD = [
+            0,
+            depth * 0.8 - roofDepth,
+        ];
+        polygon(group, [
+            roofA,
+            roofB,
+            [roofB[0], roofB[1] + roofHeight],
+            [roofA[0], roofA[1] + roofHeight],
+        ], 'city-rooftop-wall', d3.rgb(wallLeft).darker(0.2).formatHex());
+        polygon(group, [
+            roofB,
+            roofC,
+            [roofC[0], roofC[1] + roofHeight],
+            [roofB[0], roofB[1] + roofHeight],
+        ], 'city-rooftop-wall', d3.rgb(wallRight).darker(0.2).formatHex());
+        polygon(group, [roofD, roofA, roofB, roofC], 'city-rooftop', d3.rgb(roofColor).brighter(0.35).formatHex());
+    }
+    // Main rooftop, drawn last for a clean outline.
+    polygon(group, [D, C, B, A], 'city-roof', d3.rgb(roofColor).brighter(0.18).formatHex(), d3.rgb(roofColor).darker(0.8).formatHex());
+};
+const createCityContrib = (svg, userInfo, x, y, width, height, settings, isForcedAnimation = false) => {
+    if (userInfo.contributionCalendar.length === 0) {
+        return;
+    }
+    const firstDate = userInfo.contributionCalendar[0].date;
+    const sundayOfFirstWeek = toEpochDays(firstDate) - firstDate.getUTCDay();
+    const weekcount = Math.ceil((userInfo.contributionCalendar.length +
+        firstDate.getUTCDay()) / 7);
+    const dx = width / 64;
+    const dy = dx * Math.tan(ANGLE * ((2 * Math.PI) / 360));
+    const buildingWidth = dx * 0.9;
+    const buildingDepth = dy * 0.9;
+    const offsetX = x + dx * 7;
+    const offsetY = y + height - (weekcount + 7) * dy;
+    const city = svg.append('g')
+        .attr('class', 'contribution-city');
+    userInfo.contributionCalendar.forEach((cal) => {
+        const week = Math.floor((toEpochDays(cal.date) -
+            sundayOfFirstWeek) / 7);
+        const dayOfWeek = cal.date.getUTCDay();
+        const baseX = offsetX + (week - dayOfWeek) * dx;
+        const baseY = offsetY + (week + dayOfWeek) * dy;
+        const level = Math.max(0, Math.min(4, cal.contributionLevel));
+        const buildingHeight = Math.log10(cal.contributionCount / 20 + 1) * 144 + 3;
+        const building = city.append('g')
+            .attr('transform', `translate(
+                    ${util.toFixed(baseX)}
+                    ${util.toFixed(baseY - buildingHeight)}
+                )`);
+        // Empty contribution day: render an empty plot.
+        if (level === 0 || cal.contributionCount === 0) {
+            polygon(building, [
+                [0, 0],
+                [buildingWidth, buildingDepth],
+                [0, buildingDepth * 2],
+                [-buildingWidth, buildingDepth],
+            ], 'city-empty-lot', '#edf0ed', '#c9d0ca');
+            return;
+        }
+        const roofColor = settings.contribPatterns[level].top.backgroundColor;
+        // Animate buildings growing from the ground.
+        if (settings.growingAnimation || isForcedAnimation) {
+            building.append('animateTransform')
+                .attr('attributeName', 'transform')
+                .attr('type', 'translate')
+                .attr('values', `${util.toFixed(baseX)} ${util.toFixed(baseY - 3)};` +
+                `${util.toFixed(baseX)} ${util.toFixed(baseY - buildingHeight)}`)
+                .attr('dur', '3s')
+                .attr('repeatCount', '1')
+                .attr('fill', 'freeze');
+        }
+        addBuilding(building, buildingWidth, buildingDepth, buildingHeight, roofColor, level);
+    });
+};
+exports.createCityContrib = createCityContrib;
+//# sourceMappingURL=create-city-contrib.js.map
+
+/***/ }),
+
 /***/ 42906:
 /***/ (function(__unused_webpack_module, exports, __nccwpck_require__) {
 
@@ -443,29 +645,53 @@ const DARKER_TOP = 0;
 const createColors = (settings) => {
     const cssColors = [];
     cssColors.push(`.fill-fg { fill: ${settings.foregroundColor}; }`, `.stroke-fg { stroke: ${settings.foregroundColor}; }`, `.fill-bg { fill: ${settings.backgroundColor}; }`, `.stroke-bg { stroke: ${settings.backgroundColor}; }`);
-    if (settings.type == 'normal' ||
-        settings.type == 'season' ||
-        settings.type == 'rainbow' ||
-        settings.type == 'bitmap') {
+    if (settings.type === 'normal' ||
+        settings.type === 'season' ||
+        settings.type === 'rainbow' ||
+        settings.type === 'bitmap') {
         cssColors.push(`.fill-strong { fill: ${settings.strongColor}; }`);
     }
     cssColors.push(`.fill-weak { fill: ${settings.weakColor}; }`, `.stroke-weak { stroke: ${settings.weakColor}; }`);
-    cssColors.push('.radar {', 'stroke-width: 4px;', `stroke: ${settings.radarColor};`, `fill: ${settings.radarColor};`, `fill-opacity: 0.5;`, '}');
-    if (settings.type == 'normal') {
+    cssColors.push('.radar {', 'stroke-width: 4px;', `stroke: ${settings.radarColor};`, `fill: ${settings.radarColor};`, 'fill-opacity: 0.5;', '}');
+    // ---------------------------------------------------------
+    // New York Contribution City styling
+    // ---------------------------------------------------------
+    cssColors.push('.contribution-city {', 'shape-rendering: geometricPrecision;', 'isolation: isolate;', '}', '.city-day {', 'stroke-linejoin: round;', 'stroke-linecap: round;', '}', '.city-wall {', 'stroke-width: 0.45px;', 'stroke-linejoin: round;', '}', '.city-wall-left {', 'stroke: rgba(15, 25, 20, 0.25);', '}', '.city-wall-right {', 'stroke: rgba(15, 25, 20, 0.32);', '}', '.city-roof {', 'stroke-width: 0.7px;', 'stroke-linejoin: round;', '}', '.city-rooftop {', 'stroke-width: 0.6px;', '}', '.city-rooftop-wall {', 'stroke-width: 0.4px;', '}', '.city-window {', 'stroke-width: 0.25px;', 'stroke-linejoin: round;', '}', '.city-empty-lot {', 'stroke-width: 0.45px;', '}', '.city-day:hover {', 'filter: brightness(1.08);', '}');
+    // ---------------------------------------------------------
+    // Normal contribution colours
+    // ---------------------------------------------------------
+    if (settings.type === 'normal') {
         settings.contribColors.forEach((color, i) => {
-            const topColor = d3.rgb(color).darker(DARKER_TOP).toString();
-            const leftColor = d3.rgb(color).darker(DARKER_LEFT).toString();
-            const rightColor = d3.rgb(color).darker(DARKER_RIGHT).toString();
+            const topColor = d3
+                .rgb(color)
+                .darker(DARKER_TOP)
+                .toString();
+            const leftColor = d3
+                .rgb(color)
+                .darker(DARKER_LEFT)
+                .toString();
+            const rightColor = d3
+                .rgb(color)
+                .darker(DARKER_RIGHT)
+                .toString();
             cssColors.push(`.cont-top-${i} { fill: ${topColor}; }`, `.cont-left-${i} { fill: ${leftColor}; }`, `.cont-right-${i} { fill: ${rightColor}; }`);
         });
     }
-    if (settings.type == 'season') {
+    // ---------------------------------------------------------
+    // Seasonal contribution colours
+    // ---------------------------------------------------------
+    if (settings.type === 'season') {
         let n = 0;
         const interpolator1 = d3.interpolate(settings.contribColors1, settings.contribColors2);
         const interpolator2 = d3.interpolate(settings.contribColors2, settings.contribColors3);
         const interpolator3 = d3.interpolate(settings.contribColors3, settings.contribColors4);
         const interpolator4 = d3.interpolate(settings.contribColors4, settings.contribColors1);
-        [interpolator2, interpolator3, interpolator4, interpolator1].forEach((interpolator) => {
+        [
+            interpolator2,
+            interpolator3,
+            interpolator4,
+            interpolator1,
+        ].forEach((interpolator) => {
             [
                 interpolator(0.2),
                 interpolator(0.4),
@@ -492,7 +718,10 @@ const createColors = (settings) => {
             });
         });
     }
-    if (settings.type == 'bitmap') {
+    // ---------------------------------------------------------
+    // Bitmap contribution colours
+    // ---------------------------------------------------------
+    if (settings.type === 'bitmap') {
         settings.contribPatterns.forEach((pattern, i) => {
             const topBack = pattern.top.backgroundColor;
             const topFore = pattern.top.foregroundColor;
@@ -511,7 +740,10 @@ const createColors = (settings) => {
             cssColors.push(`.cont-top-bg-${i} { fill: ${topBack}; }`, `.cont-top-fg-${i} { fill: ${topFore}; }`, `.cont-right-bg-${i} { fill: ${rightBack}; }`, `.cont-right-fg-${i} { fill: ${rightFore}; }`, `.cont-left-bg-${i} { fill: ${leftBack}; }`, `.cont-left-fg-${i} { fill: ${leftFore}; }`);
         });
     }
-    if (settings.type == 'rainbow') {
+    // ---------------------------------------------------------
+    // Rainbow contribution colours
+    // ---------------------------------------------------------
+    if (settings.type === 'rainbow') {
         const hues = [0, 60, 120, 180, 240, 300, 360];
         const darkerList = [
             ['top', DARKER_TOP],
@@ -541,9 +773,9 @@ const createColors = (settings) => {
 };
 const createCssColors = (settings) => {
     const cssColors = [];
-    // insert colors of light mode.
+    // Light mode.
     cssColors.push(createColors(settings));
-    // insert colors of dark mode.
+    // Dark mode.
     if ('darkMode' in settings && settings.darkMode) {
         cssColors.push('@media (prefers-color-scheme: dark) {', createColors(settings.darkMode), '}');
     }
@@ -742,6 +974,7 @@ exports.createSvg = void 0;
 const d3 = __importStar(__nccwpck_require__(85871));
 const jsdom_1 = __nccwpck_require__(81865);
 const contrib = __importStar(__nccwpck_require__(92699));
+const city = __importStar(__nccwpck_require__(39483));
 const radar = __importStar(__nccwpck_require__(81874));
 const colors = __importStar(__nccwpck_require__(42906));
 const util = __importStar(__nccwpck_require__(71010));
@@ -754,41 +987,56 @@ const createSvg = (userInfo, settings, isForcedAnimation) => {
     const svgWidth = width;
     const svgHeight = height;
     const fakeDom = new jsdom_1.JSDOM('<!DOCTYPE html><html><body><div class="container"></div></body></html>');
-    const container = d3.select(fakeDom.window.document).select('.container');
+    const container = d3
+        .select(fakeDom.window.document)
+        .select('.container');
     const svg = container
         .append('svg')
         .attr('xmlns', 'http://www.w3.org/2000/svg')
         .attr('width', svgWidth)
         .attr('height', svgHeight)
         .attr('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+    // SVG styles and contribution colours.
     svg.append('style').html([
         '* { font-family: "Ubuntu", "Helvetica", "Arial", sans-serif; }',
         colors.createCssColors(settings),
     ].join('\n'));
+    // Register SVG definitions.
     contrib.addDefines(svg, settings);
-    // background
+    // Background.
     svg.append('rect')
         .attr('x', 0)
         .attr('y', 0)
         .attr('width', svgWidth)
         .attr('height', svgHeight)
         .attr('class', 'fill-bg');
-    // 3D-Contrib Calendar
-    contrib.create3DContrib(svg, userInfo, 0, 0, width, height, settings, isForcedAnimation);
-    // radar chart
+    // Contribution calendar.
+    // Bitmap mode now uses the New York-inspired city renderer.
+    if (settings.type === 'bitmap') {
+        city.createCityContrib(svg, userInfo, 0, 0, width, height, settings, isForcedAnimation);
+    }
+    else {
+        // Preserve original contribution rendering
+        // for normal, season and rainbow modes.
+        contrib.create3DContrib(svg, userInfo, 0, 0, width, height, settings, isForcedAnimation);
+    }
+    // GitHub activity radar chart.
     radar.createRadarContrib(svg, userInfo, radarX, 70, radarWidth, radarHeight, settings, isForcedAnimation);
-    // ISO 8601 format
-    const startDate = userInfo.contributionCalendar[0].date;
-    const endDate = userInfo.contributionCalendar[userInfo.contributionCalendar.length - 1].date;
-    const period = `${util.toIsoDate(startDate)} / ${util.toIsoDate(endDate)}`;
-    svg.append('text')
-        .style('font-size', '16px')
-        .attr('x', width - 20)
-        .attr('y', 20)
-        .attr('dominant-baseline', 'hanging')
-        .attr('text-anchor', 'end')
-        .text(period)
-        .attr('class', 'fill-weak');
+    // ISO 8601 date range.
+    if (userInfo.contributionCalendar.length > 0) {
+        const startDate = userInfo.contributionCalendar[0].date;
+        const endDate = userInfo.contributionCalendar[userInfo.contributionCalendar.length - 1].date;
+        const period = `${util.toIsoDate(startDate)} / ` +
+            `${util.toIsoDate(endDate)}`;
+        svg.append('text')
+            .style('font-size', '16px')
+            .attr('x', width - 20)
+            .attr('y', 20)
+            .attr('dominant-baseline', 'hanging')
+            .attr('text-anchor', 'end')
+            .text(period)
+            .attr('class', 'fill-weak');
+    }
     return container.html();
 };
 exports.createSvg = createSvg;

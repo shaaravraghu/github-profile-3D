@@ -231,7 +231,7 @@ const addBuilding = (
 };
 
 export const createCityContrib = (
-    svg: d3.Selection<SVGSVGElement, unknown, null, null>,
+    svg: d3.Selection<SVGSVGElement, unknown, null, undefined>,
     userInfo: type.UserInfo,
     x: number,
     y: number,

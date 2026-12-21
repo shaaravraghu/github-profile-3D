@@ -439,61 +439,85 @@ exports.createCityContrib = void 0;
 const util = __importStar(__nccwpck_require__(71010));
 const ANGLE = 30;
 const LIGHT_RATIO = 0.85;
-const MAX_BUILDING_HEIGHT = 160;
+const MAX_BUILDING_HEIGHT = 168;
 const STYLES = {
     brick: ['warehouse', 'stepped', 'mansard'],
     'classic-glass': ['grid', 'setback', 'twin'],
     'modern-glass': ['needle', 'tapered', 'cantilever'],
 };
-// These two principal colours were sampled from your skyline screenshot.
-const SCREENSHOT_WINDOW_TONES = [
-    { color: '#FFE18E', weight: 30 },
-    { color: '#FFF8B3', weight: 24 },
-    { color: '#FFE7A0', weight: 15 },
+// ---------------------------------------------------------
+// WINDOW COLOUR PALETTES
+// Principal yellows are #FFE18E and #FFF8B3.
+// Every window receives its own stable colour selection.
+// ---------------------------------------------------------
+const WARM_WINDOW_TONES = [
+    { color: '#FFE18E', weight: 24 },
+    { color: '#FFF8B3', weight: 22 },
+    { color: '#FFE7A0', weight: 12 },
     { color: '#FFD77C', weight: 10 },
-    { color: '#F6CB76', weight: 7 },
-    { color: '#FFF0BE', weight: 6 },
-    { color: '#EFBF66', weight: 4 },
-    { color: '#F9D992', weight: 4 },
+    { color: '#F6CB76', weight: 8 },
+    { color: '#FFF0BE', weight: 8 },
+    { color: '#EFBF66', weight: 5 },
+    { color: '#F9D992', weight: 5 },
+    { color: '#FFEBB8', weight: 3 },
+    { color: '#F3C96F', weight: 3 },
+];
+const COOL_WINDOW_TONES = [
+    { color: '#FFF8B3', weight: 22 },
+    { color: '#FFE18E', weight: 20 },
+    { color: '#E9F1DB', weight: 12 },
+    { color: '#E5F4F7', weight: 10 },
+    { color: '#FFE7A0', weight: 10 },
+    { color: '#CFE7E9', weight: 8 },
+    { color: '#F4D58A', weight: 8 },
+    { color: '#FFF0BE', weight: 5 },
+    { color: '#F6CB76', weight: 5 },
 ];
 const BRICK_WINDOW_TONES = [
-    { color: '#FFE18E', weight: 28 },
-    { color: '#FFF8B3', weight: 17 },
-    { color: '#FFD27B', weight: 20 },
+    { color: '#FFE18E', weight: 24 },
+    { color: '#FFF8B3', weight: 18 },
+    { color: '#FFD27B', weight: 17 },
     { color: '#F2BD68', weight: 13 },
     { color: '#FFE6A5', weight: 12 },
-    { color: '#F5CF83', weight: 10 },
-];
-const GLASS_WINDOW_TONES = [
-    { color: '#FFF8B3', weight: 24 },
-    { color: '#FFE18E', weight: 27 },
-    { color: '#FFE8A7', weight: 16 },
-    { color: '#F4D58A', weight: 10 },
-    { color: '#FFF1C6', weight: 9 },
-    { color: '#F6C96E', weight: 8 },
-    { color: '#EFC16F', weight: 6 },
+    { color: '#F5CF83', weight: 9 },
+    { color: '#E9AD62', weight: 7 },
 ];
 const CLASSIC_DARK_TONES = [
+    '#071827',
     '#10283B',
     '#142F43',
     '#0B2437',
     '#18384A',
     '#102536',
+    '#1A3547',
+    '#0B1D30',
+    '#1C3040',
 ];
 const MODERN_DARK_TONES = [
+    '#061625',
     '#071C2D',
     '#0B2940',
     '#10344A',
     '#092337',
     '#102D42',
+    '#13384B',
+    '#0B2035',
+    '#183B50',
 ];
 const BRICK_DARK_TONES = [
+    '#2B171F',
     '#351B22',
     '#42212A',
     '#2C1820',
     '#4A252A',
+    '#39202B',
+    '#301A25',
+    '#502930',
 ];
 const DAY_MS = 86400000;
+// ---------------------------------------------------------
+// DETERMINISTIC RANDOMNESS
+// ---------------------------------------------------------
 const toEpochDays = (date) => Math.floor(date.getTime() / DAY_MS);
 const random = (seed) => {
     let hash = 2166136261;
@@ -507,7 +531,7 @@ const choose = (items, seed) => {
     const index = Math.floor(random(seed) * items.length);
     return items[Math.min(index, items.length - 1)];
 };
-const weightedWindowTone = (seed, tones) => {
+const chooseWeighted = (tones, seed) => {
     const total = tones.reduce((sum, tone) => sum + tone.weight, 0);
     let value = random(seed) * total;
     for (const tone of tones) {
@@ -517,8 +541,11 @@ const weightedWindowTone = (seed, tones) => {
     }
     return tones[tones.length - 1].color;
 };
+// ---------------------------------------------------------
+// SVG GEOMETRY HELPERS
+// ---------------------------------------------------------
 const polygon = (group, points, className, fill, stroke = '#06111d', strokeWidth = 0.65) => {
-    return group.append('polygon')
+    group.append('polygon')
         .attr('points', points.map(([px, py]) => `${util.toFixed(px)},${util.toFixed(py)}`).join(' '))
         .attr('class', className)
         .attr('fill', fill)
@@ -561,48 +588,48 @@ const addGradient = (defs, id, stops, x1 = '0%', y1 = '0%', x2 = '100%', y2 = '0
 const addCityDefinitions = (svg) => {
     const defs = svg.append('defs');
     addGradient(defs, 'city-classic-left-gradient', [
-        ['0%', '#102A42', 1],
-        ['28%', '#235873', 1],
-        ['55%', '#1A4B65', 1],
-        ['100%', '#102D45', 1],
+        ['0%', '#10283e', 1],
+        ['30%', '#245b76', 1],
+        ['58%', '#1a4a64', 1],
+        ['100%', '#0d2940', 1],
     ]);
     addGradient(defs, 'city-classic-right-gradient', [
-        ['0%', '#091B2D', 1],
-        ['48%', '#16445E', 1],
-        ['100%', '#081B2C', 1],
+        ['0%', '#081b2d', 1],
+        ['45%', '#16435c', 1],
+        ['100%', '#071a2b', 1],
     ]);
     addGradient(defs, 'city-modern-left-gradient', [
-        ['0%', '#153B55', 1],
-        ['22%', '#397F9B', 1],
-        ['48%', '#1A526E', 1],
-        ['75%', '#31758E', 1],
-        ['100%', '#10334D', 1],
+        ['0%', '#163b55', 1],
+        ['24%', '#438ba7', 1],
+        ['48%', '#1b5673', 1],
+        ['76%', '#377d98', 1],
+        ['100%', '#10334c', 1],
     ]);
     addGradient(defs, 'city-modern-right-gradient', [
-        ['0%', '#081A2C', 1],
-        ['38%', '#15506D', 1],
-        ['67%', '#0D3851', 1],
+        ['0%', '#071b2d', 1],
+        ['42%', '#15506e', 1],
+        ['70%', '#0d3851', 1],
         ['100%', '#061827', 1],
     ]);
     addGradient(defs, 'city-brick-left-gradient', [
-        ['0%', '#602C35', 1],
-        ['45%', '#93454A', 1],
-        ['100%', '#73333D', 1],
+        ['0%', '#632c35', 1],
+        ['48%', '#97464a', 1],
+        ['100%', '#70323c', 1],
     ]);
     addGradient(defs, 'city-brick-right-gradient', [
-        ['0%', '#3E202B', 1],
-        ['48%', '#6E303A', 1],
-        ['100%', '#4A222E', 1],
+        ['0%', '#3b1e29', 1],
+        ['50%', '#71313b', 1],
+        ['100%', '#47212d', 1],
     ]);
     addGradient(defs, 'city-glass-reflection-gradient', [
-        ['0%', '#A6E5F5', 0],
-        ['45%', '#A6E5F5', 0.22],
-        ['100%', '#A6E5F5', 0],
-    ]);
+        ['0%', '#b5edff', 0],
+        ['45%', '#b5edff', 0.26],
+        ['100%', '#b5edff', 0],
+    ], '0%', '0%', '100%', '0%');
     addGradient(defs, 'city-roof-glass-gradient', [
-        ['0%', '#64A4BC', 1],
-        ['45%', '#316F8A', 1],
-        ['100%', '#17445F', 1],
+        ['0%', '#65a5bd', 1],
+        ['55%', '#367790', 1],
+        ['100%', '#17445d', 1],
     ], '0%', '0%', '100%', '100%');
 };
 // ---------------------------------------------------------
@@ -615,35 +642,197 @@ const categoryFor = (ratio) => {
         return 'classic-glass';
     return 'modern-glass';
 };
-const styleFor = (date, material) => {
-    return choose(STYLES[material], `${util.toIsoDate(date)}-architectural-style`);
+const heightFor = (ratio, material) => {
+    if (material === 'brick') {
+        // Short historic houses, warehouses and low-rise blocks.
+        const activity = Math.min(1, ratio / 0.20);
+        return 9 + Math.pow(activity, 0.68) * 31;
+    }
+    if (material === 'classic-glass') {
+        const activity = Math.max(0, Math.min(1, (ratio - 0.20) / 0.50));
+        return 42 + Math.pow(activity, 0.82) * 72;
+    }
+    const activity = Math.max(0, Math.min(1, (ratio - 0.70) / 0.30));
+    return 112 + Math.pow(activity, 0.85) * (MAX_BUILDING_HEIGHT - 112);
 };
-const heightFor = (ratio) => {
-    if (ratio <= 0)
-        return 0;
-    return 18 +
-        Math.pow(ratio, 0.78) * MAX_BUILDING_HEIGHT;
+const styleFor = (date, material) => {
+    return choose(STYLES[material], `${util.toIsoDate(date)}-building-style`);
 };
 const floorCountFor = (height, material) => {
-    const floorHeight = material === 'brick' ? 8.2 : 7.0;
-    return Math.max(2, Math.min(28, Math.ceil(height / floorHeight)));
-};
-const columnCountFor = (width, material) => {
     if (material === 'brick') {
-        return Math.max(2, Math.min(4, Math.ceil(width / 4.2)));
+        return Math.max(2, Math.min(5, Math.round(height / 8)));
     }
-    return Math.max(5, Math.min(8, Math.ceil(width / (material === 'classic-glass' ? 2.6 : 2.9))));
+    return Math.max(5, Math.min(27, Math.ceil(height / 6.6)));
+};
+const columnCountFor = (width, depth, material) => {
+    if (material === 'brick')
+        return 2;
+    const faceWidth = Math.hypot(width, depth);
+    const columns = Math.round(faceWidth / 2.8);
+    return Math.max(5, Math.min(8, columns));
+};
+const drawParkTree = (group, x, y, seed) => {
+    const size = 3.2 + random(seed) * 1.5;
+    group.append('ellipse')
+        .attr('class', 'city-park-tree')
+        .attr('cx', x)
+        .attr('cy', y)
+        .attr('rx', size * 1.25)
+        .attr('ry', size * 0.86);
+    group.append('circle')
+        .attr('class', 'city-park-tree-highlight')
+        .attr('cx', x - size * 0.22)
+        .attr('cy', y - size * 0.12)
+        .attr('r', size * 0.34);
+    group.append('circle')
+        .attr('class', 'city-park-tree-core')
+        .attr('cx', x + size * 0.25)
+        .attr('cy', y + size * 0.12)
+        .attr('r', size * 0.48);
+};
+const drawParkLamp = (group, x, y) => {
+    group.append('circle')
+        .attr('class', 'city-park-lamp-glow')
+        .attr('cx', x)
+        .attr('cy', y)
+        .attr('r', 4.6);
+    group.append('circle')
+        .attr('class', 'city-park-lamp')
+        .attr('cx', x)
+        .attr('cy', y)
+        .attr('r', 1.25);
+    group.append('circle')
+        .attr('class', 'city-park-lamp-core')
+        .attr('cx', x)
+        .attr('cy', y)
+        .attr('r', 0.55);
+};
+const drawParkBench = (group, x, y, rotation) => {
+    const bench = group.append('g')
+        .attr('transform', `translate(${util.toFixed(x)},${util.toFixed(y)}) rotate(${rotation})`);
+    bench.append('rect')
+        .attr('class', 'city-park-bench')
+        .attr('x', -4)
+        .attr('y', -1.4)
+        .attr('width', 8)
+        .attr('height', 2.8)
+        .attr('rx', 0.45);
+    line(bench, [-3.2, 1.7], [-3.2, 3], '#5b4934', 0.7);
+    line(bench, [3.2, 1.7], [3.2, 3], '#5b4934', 0.7);
+};
+const drawCentralPark = (city, bounds) => {
+    const group = city.append('g')
+        .attr('class', 'central-park');
+    const left = bounds.left;
+    const top = bounds.top;
+    const right = left + bounds.width;
+    const bottom = top + bounds.height;
+    const cx = left + bounds.width / 2;
+    const cy = top + bounds.height / 2;
+    // Dark landscaped park, with an isometric diamond boundary.
+    polygon(group, [
+        [cx, top + 3],
+        [right - 5, cy],
+        [cx, bottom - 3],
+        [left + 5, cy],
+    ], 'city-park-ground', '#102c25', '#537256', 1.1);
+    // Inner landscaped edge.
+    polygon(group, [
+        [cx, top + 9],
+        [right - 15, cy],
+        [cx, bottom - 9],
+        [left + 15, cy],
+    ], 'city-park-lawn', '#16372b', '#355b42', 0.7);
+    // Curved Central Park-style pedestrian promenade.
+    const pathD = `M ${left + 23} ${cy + 7}
+         C ${left + 40} ${top + 20},
+           ${left + 59} ${bottom - 17},
+           ${cx - 12} ${cy - 2}
+         S ${right - 45} ${top + 15},
+           ${right - 22} ${cy - 7}`;
+    group.append('path')
+        .attr('class', 'city-park-path-edge')
+        .attr('d', pathD)
+        .attr('fill', 'none')
+        .attr('stroke', '#756f59')
+        .attr('stroke-width', 7)
+        .attr('stroke-linecap', 'round');
+    group.append('path')
+        .attr('class', 'city-park-path')
+        .attr('d', pathD)
+        .attr('fill', 'none')
+        .attr('stroke', '#b9ab84')
+        .attr('stroke-width', 4.8)
+        .attr('stroke-linecap', 'round');
+    group.append('path')
+        .attr('class', 'city-park-path-highlight')
+        .attr('d', pathD)
+        .attr('fill', 'none')
+        .attr('stroke', '#d8cda9')
+        .attr('stroke-width', 0.9)
+        .attr('stroke-linecap', 'round');
+    // A small reflecting pond.
+    group.append('ellipse')
+        .attr('class', 'city-park-pond')
+        .attr('cx', cx - bounds.width * 0.17)
+        .attr('cy', cy - bounds.height * 0.17)
+        .attr('rx', bounds.width * 0.065)
+        .attr('ry', bounds.height * 0.105);
+    group.append('ellipse')
+        .attr('class', 'city-park-pond-reflection')
+        .attr('cx', cx - bounds.width * 0.18)
+        .attr('cy', cy - bounds.height * 0.19)
+        .attr('rx', bounds.width * 0.032)
+        .attr('ry', bounds.height * 0.035);
+    // Mature tree clusters.
+    const treePoints = [
+        [left + 29, top + 22],
+        [left + 50, top + 13],
+        [left + 69, top + 28],
+        [right - 30, top + 20],
+        [right - 44, top + 36],
+        [left + 28, bottom - 22],
+        [left + 53, bottom - 15],
+        [cx - 10, bottom - 15],
+        [right - 31, bottom - 21],
+        [right - 53, bottom - 15],
+        [cx + 45, top + 20],
+    ];
+    treePoints.forEach(([tx, ty], index) => {
+        drawParkTree(group, tx, ty, `central-park-tree-${index}`);
+    });
+    // Traditional park lamps along the walking route.
+    const lampPoints = [
+        [left + 25, cy + 7],
+        [left + 67, cy - 7],
+        [cx - 8, cy - 1],
+        [cx + 38, cy + 2],
+        [right - 24, cy - 7],
+    ];
+    lampPoints.forEach(([lx, ly]) => {
+        drawParkLamp(group, lx, ly);
+    });
+    // Small benches beside the promenade.
+    drawParkBench(group, left + 47, top + 39, -18);
+    drawParkBench(group, cx + 29, bottom - 23, 18);
+    drawParkBench(group, right - 38, top + 43, -18);
 };
 // ---------------------------------------------------------
-// GROUND AND FOUNDATION
+// GROUND PLOTS AND FOUNDATIONS
 // ---------------------------------------------------------
-const drawGroundTile = (group, width, depth) => {
+const drawGroundTile = (group, width, depth, seed) => {
+    const variation = random(seed);
+    const fill = variation > 0.90
+        ? '#162634'
+        : variation > 0.58
+            ? '#111f2d'
+            : '#0e1b28';
     polygon(group, [
         [0, 0],
         [width, depth],
         [0, depth * 2],
         [-width, depth],
-    ], 'city-ground-tile', '#101d2b', '#52697d', 0.65);
+    ], 'city-ground-tile', fill, '#607183', 0.6);
 };
 const drawFoundation = (group, width, depth) => {
     polygon(group, [
@@ -651,38 +840,15 @@ const drawFoundation = (group, width, depth) => {
         [0, depth * 2],
         [width, depth],
         [0, 0],
-    ], 'city-foundation', '#203346', '#879daf', 0.65);
+    ], 'city-foundation', '#26394a', '#91a4b2', 0.6);
 };
 // ---------------------------------------------------------
-// RANDOMLY ILLUMINATED WINDOWS
+// WINDOW LIGHTING
 // ---------------------------------------------------------
-const windowColors = (material, seed) => {
-    const lit = random(`${seed}-lit`) < LIGHT_RATIO;
-    if (!lit) {
-        const tones = material === 'brick'
-            ? BRICK_DARK_TONES
-            : material === 'classic-glass'
-                ? CLASSIC_DARK_TONES
-                : MODERN_DARK_TONES;
-        return {
-            lit: false,
-            fill: choose(tones, `${seed}-dark-tone`),
-        };
-    }
-    const tones = material === 'brick'
-        ? BRICK_WINDOW_TONES
-        : GLASS_WINDOW_TONES;
-    return {
-        lit: true,
-        fill: weightedWindowTone(`${seed}-yellow-tone`, tones),
-    };
-};
-const drawWindowFace = (group, topLeft, topRight, height, rows, columns, seed, material) => {
+const drawWindowFace = (group, a, b, height, rows, columns, seed, material) => {
     const rowHeight = height / rows;
-    // Historic windows are smaller. Glass panes fill 95%
-    // of their available cell area.
     const horizontalMargin = material === 'brick' ? 0.14 : 0.025;
-    const verticalMargin = material === 'brick' ? 0.12 : 0.025;
+    const verticalMargin = material === 'brick' ? 0.13 : 0.025;
     for (let row = 0; row < rows; row++) {
         for (let col = 0; col < columns; col++) {
             const cellWidth = 1 / columns;
@@ -694,92 +860,115 @@ const drawWindowFace = (group, topLeft, topRight, height, rows, columns, seed, m
                 rowHeight * verticalMargin;
             const y2 = (row + 1) * rowHeight -
                 rowHeight * verticalMargin;
-            const p1 = interpolate(topLeft, topRight, start, y1);
-            const p2 = interpolate(topLeft, topRight, end, y1);
-            const p3 = interpolate(topLeft, topRight, end, y2);
-            const p4 = interpolate(topLeft, topRight, start, y2);
-            const lighting = windowColors(material, `${seed}-${row}-${col}`);
-            polygon(group, [p1, p2, p3, p4], lighting.lit
+            const p1 = interpolate(a, b, start, y1);
+            const p2 = interpolate(a, b, end, y1);
+            const p3 = interpolate(a, b, end, y2);
+            const p4 = interpolate(a, b, start, y2);
+            const lit = random(`${seed}-${row}-${col}-lit`) < LIGHT_RATIO;
+            let fill;
+            if (lit) {
+                const tones = material === 'brick'
+                    ? BRICK_WINDOW_TONES
+                    : material === 'classic-glass'
+                        ? WARM_WINDOW_TONES
+                        : COOL_WINDOW_TONES;
+                fill = chooseWeighted(tones, `${seed}-${row}-${col}-light-colour`);
+            }
+            else {
+                const tones = material === 'brick'
+                    ? BRICK_DARK_TONES
+                    : material === 'classic-glass'
+                        ? CLASSIC_DARK_TONES
+                        : MODERN_DARK_TONES;
+                fill = choose(tones, `${seed}-${row}-${col}-dark-colour`);
+            }
+            polygon(group, [p1, p2, p3, p4], lit
                 ? 'city-window city-window-lit'
-                : 'city-window city-window-dark', lighting.fill, lighting.lit
-                ? '#b58d50'
-                : '#071522', 0.35)
-                // Inline fill intentionally preserves each window's
-                // own randomly selected yellow tone against CSS rules.
-                .style('fill', lighting.fill);
+                : 'city-window city-window-dark', fill, lit
+                ? '#b58c58'
+                : '#071522', 0.3);
         }
     }
 };
 // ---------------------------------------------------------
-// FAÇADE REFLECTIONS
+// GLASS REFLECTIONS
 // ---------------------------------------------------------
 const drawGlassReflection = (group, a, b, height, side, seed) => {
-    const reflectionStart = side === 'left' ? 0.08 : 0.68;
-    const reflectionEnd = side === 'left' ? 0.15 : 0.75;
-    const opacity = 0.10 +
+    const start = side === 'left' ? 0.10 : 0.72;
+    const end = side === 'left' ? 0.16 : 0.78;
+    const opacity = 0.08 +
         random(`${seed}-${side}-reflection`) * 0.10;
-    const shape = polygon(group, [
-        interpolate(a, b, reflectionStart, 0),
-        interpolate(a, b, reflectionEnd, 0),
-        interpolate(a, b, reflectionEnd, height),
-        interpolate(a, b, reflectionStart, height),
-    ], 'city-glass-reflection', 'url(#city-glass-reflection-gradient)', 'none', 0);
-    shape.style('opacity', opacity.toString());
+    group.append('polygon')
+        .attr('class', 'city-glass-reflection')
+        .attr('points', [
+        interpolate(a, b, start, 0),
+        interpolate(a, b, end, 0),
+        interpolate(a, b, end, height),
+        interpolate(a, b, start, height),
+    ].map(([px, py]) => `${util.toFixed(px)},${util.toFixed(py)}`).join(' '))
+        .style('opacity', opacity);
 };
 // ---------------------------------------------------------
-// STRUCTURAL MULLIONS AND FLOOR BANDS
+// CLASSIC GLASS: 5% STRUCTURAL FRAMING
 // ---------------------------------------------------------
 const drawClassicMullions = (group, a, b, height, rows, columns) => {
     const faceWidth = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const cellWidth = faceWidth / columns;
     const rowHeight = height / rows;
-    // Black structural strips occupy 5% of a window cell.
-    const verticalWidth = cellWidth * 0.05;
-    const horizontalWidth = rowHeight * 0.05;
+    const verticalThickness = cellWidth * 0.05;
+    const horizontalThickness = rowHeight * 0.05;
     for (let col = 0; col <= columns; col++) {
         const top = interpolate(a, b, col / columns, 0);
-        line(group, top, [top[0], top[1] + height], '#071522', verticalWidth, 'city-old-mullion');
+        line(group, top, [top[0], top[1] + height], '#06131e', verticalThickness, 'city-old-mullion');
     }
     for (let row = 0; row <= rows; row++) {
         const y = row * rowHeight;
-        line(group, [a[0], a[1] + y], [b[0], b[1] + y], '#071522', horizontalWidth, 'city-old-mullion');
+        line(group, [a[0], a[1] + y], [b[0], b[1] + y], '#06131e', horizontalThickness, 'city-old-mullion');
     }
 };
-const drawModernStructuralColumns = (group, a, b, height, columns) => {
+// ---------------------------------------------------------
+// MODERN GLASS: ADDITIONAL VERTICAL COLUMNS
+// ---------------------------------------------------------
+const drawModernColumns = (group, a, b, height, columns) => {
     const faceWidth = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const cellWidth = faceWidth / columns;
-    const mullionWidth = Math.max(0.35, cellWidth * 0.018);
     for (let col = 0; col <= columns; col++) {
         const top = interpolate(a, b, col / columns, 0);
-        line(group, top, [top[0], top[1] + height], '#8ab9cf', mullionWidth, 'city-modern-column');
+        line(group, top, [top[0], top[1] + height], '#8ab9cf', cellWidth * 0.012, 'city-modern-column');
     }
 };
+// ---------------------------------------------------------
+// FLOOR BANDS AND BRICK COURSES
+// ---------------------------------------------------------
 const drawFloorBands = (group, a, b, height, rows, material) => {
     const rowHeight = height / rows;
     const stroke = material === 'brick'
-        ? '#b36a61'
+        ? '#b56d64'
         : material === 'classic-glass'
             ? '#071521'
-            : '#72a5bd';
-    const width = material === 'brick'
-        ? 0.45
+            : '#82b3c8';
+    const thickness = material === 'brick'
+        ? 0.38
         : material === 'classic-glass'
             ? rowHeight * 0.05
-            : 0.35;
+            : 0.34;
     for (let row = 1; row < rows; row++) {
         const y = row * rowHeight;
-        line(group, [a[0], a[1] + y], [b[0], b[1] + y], stroke, width, 'city-floor-band');
+        line(group, [a[0], a[1] + y], [b[0], b[1] + y], stroke, thickness, material === 'brick'
+            ? 'city-brick-course'
+            : 'city-floor-band');
     }
 };
 // ---------------------------------------------------------
 // COMPLETE BUILDING VOLUME
+// Every section has a controlled base elevation.
 // ---------------------------------------------------------
 const drawVolume = (group, width, depth, height, seed, material, options = {}) => {
     const baseElevation = options.baseElevation || 0;
     const drawRoof = options.drawRoof !== false;
     const rows = floorCountFor(height, material);
     const columns = options.columns ||
-        columnCountFor(width, material);
+        columnCountFor(width, depth, material);
     const topA = [
         -width,
         depth + baseElevation - height,
@@ -808,37 +997,33 @@ const drawVolume = (group, width, depth, height, seed, material, options = {}) =
         width,
         depth + baseElevation,
     ];
-    const leftClass = material === 'brick'
+    // 1. Façade surfaces.
+    polygon(group, [topA, topB, bottomB, bottomA], material === 'brick'
         ? 'city-wall city-brick-left'
-        : 'city-wall city-glass-left';
-    const rightClass = material === 'brick'
+        : 'city-wall city-glass-left', '#17445b');
+    polygon(group, [topB, topC, bottomC, bottomB], material === 'brick'
         ? 'city-wall city-brick-right'
-        : 'city-wall city-glass-right';
-    // 1. Walls first.
-    polygon(group, [topA, topB, bottomB, bottomA], leftClass, '#17445b');
-    polygon(group, [topB, topC, bottomC, bottomB], rightClass, '#0b2b40');
-    // 2. Interior windows.
+        : 'city-wall city-glass-right', '#0b2b40');
+    // 2. Individually coloured windows.
     drawWindowFace(group, topA, topB, height, rows, columns, `${seed}-left`, material);
     drawWindowFace(group, topB, topC, height, rows, columns, `${seed}-right`, material);
-    // 3. Material-specific structural details.
+    // 3. Structural grid, columns and floor bands.
     if (material === 'classic-glass') {
         drawClassicMullions(group, topA, topB, height, rows, columns);
         drawClassicMullions(group, topB, topC, height, rows, columns);
     }
-    else if (material === 'modern-glass') {
-        drawModernStructuralColumns(group, topA, topB, height, columns);
-        drawModernStructuralColumns(group, topB, topC, height, columns);
+    if (material === 'modern-glass') {
+        drawModernColumns(group, topA, topB, height, columns);
+        drawModernColumns(group, topB, topC, height, columns);
     }
-    // 4. Extra floor bands make the vertical structure legible.
     drawFloorBands(group, topA, topB, height, rows, material);
     drawFloorBands(group, topB, topC, height, rows, material);
-    // 5. Glass reflections sit above window surfaces.
+    // 4. Glass highlights.
     if (material !== 'brick') {
         drawGlassReflection(group, topA, topB, height, 'left', seed);
         drawGlassReflection(group, topB, topC, height, 'right', seed);
     }
-    // 6. Roof is last in this section. Upper sections are
-    // rendered afterwards, so exposed lower roofs become terraces.
+    // 5. Roof last. Higher sections are drawn afterwards.
     if (drawRoof) {
         polygon(group, [topD, topC, topB, topA], material === 'brick'
             ? 'city-roof city-brick-roof'
@@ -848,55 +1033,75 @@ const drawVolume = (group, width, depth, height, seed, material, options = {}) =
     }
 };
 // ---------------------------------------------------------
-// BRICK ROOFTOP WATER TANK
+// SMALL HISTORIC ROOFTOP MOUNTS
 // ---------------------------------------------------------
-const drawWaterTank = (group, width, depth, roofElevation) => {
-    const tankWidth = width * 0.12;
-    const tankDepth = depth * 0.12;
-    const tankHeight = Math.min(5, Math.max(2.5, width * 0.20));
-    const roofY = roofElevation - tankHeight;
-    const A = [-tankWidth, tankDepth + roofY];
-    const B = [0, tankDepth * 2 + roofY];
-    const C = [tankWidth, tankDepth + roofY];
-    const D = [0, roofY];
-    const bottomA = [
-        -tankWidth,
-        tankDepth + roofElevation,
+const drawShortWaterTank = (group, width, depth, roofElevation, seed) => {
+    // Only selected historic buildings receive water tanks.
+    if (random(`${seed}-water-tank`) > 0.24)
+        return;
+    const w = width * 0.105;
+    const d = depth * 0.12;
+    const h = Math.min(3.2, Math.max(1.9, width * 0.12));
+    const base = [
+        width * 0.18,
+        roofElevation,
     ];
-    const bottomB = [
-        0,
-        tankDepth * 2 + roofElevation,
-    ];
-    const bottomC = [
-        tankWidth,
-        tankDepth + roofElevation,
-    ];
-    polygon(group, [A, B, bottomB, bottomA], 'city-water-tank-wall', '#765044', '#c59a78', 0.55);
-    polygon(group, [B, C, bottomC, bottomB], 'city-water-tank-wall', '#44303a', '#a67e69', 0.55);
-    polygon(group, [D, C, B, A], 'city-water-tank-roof', '#986b54', '#e0b18b', 0.6);
+    const tank = group.append('g')
+        .attr('transform', `translate(${util.toFixed(base[0])},${util.toFixed(base[1])})`);
+    const A = [-w, d - h];
+    const B = [0, d * 2 - h];
+    const C = [w, d - h];
+    const D = [0, -h];
+    const bottomA = [-w, d];
+    const bottomB = [0, d * 2];
+    const bottomC = [w, d];
+    polygon(tank, [A, B, bottomB, bottomA], 'city-water-tank-wall', '#765044', '#c59a78', 0.5);
+    polygon(tank, [B, C, bottomC, bottomB], 'city-water-tank-wall', '#44303a', '#a67e69', 0.5);
+    polygon(tank, [D, C, B, A], 'city-water-tank-roof', '#986b54', '#e0b18b', 0.55);
+};
+const drawShortChimney = (group, width, depth, height, seed) => {
+    if (random(`${seed}-chimney`) > 0.20)
+        return;
+    const w = width * 0.075;
+    const h = Math.min(3, height * 0.055);
+    const x = -width * 0.35;
+    const y = -height;
+    polygon(group, [
+        [x - w, y],
+        [x, y + depth * 0.10],
+        [x, y + depth * 0.10 - h],
+        [x - w, y - h],
+    ], 'city-brick-chimney-left', '#743c39', '#291a20', 0.4);
+    polygon(group, [
+        [x, y + depth * 0.10],
+        [x + w, y],
+        [x + w, y - h],
+        [x, y + depth * 0.10 - h],
+    ], 'city-brick-chimney-right', '#512a30', '#291a20', 0.4);
 };
 // ---------------------------------------------------------
 // BRICK TYPE 1: WAREHOUSE
 // ---------------------------------------------------------
 const addWarehouse = (group, width, depth, height, seed) => {
     drawVolume(group, width, depth, height, seed, 'brick');
-    if (height > 18) {
-        drawWaterTank(group, width, depth, -height);
-    }
+    drawShortWaterTank(group, width, depth, -height, seed);
 };
 // ---------------------------------------------------------
-// BRICK TYPE 2: STEPPED
+// BRICK TYPE 2: STEPPED BUILDING
 // ---------------------------------------------------------
 const addStepped = (group, width, depth, height, seed) => {
     const sections = [
-        { ratio: 1, heightRatio: 0.48 },
-        { ratio: 0.82, heightRatio: 0.32 },
-        { ratio: 0.64, heightRatio: 0.20 },
+        { ratio: 1, heightRatio: 0.54 },
+        { ratio: 0.82, heightRatio: 0.30 },
+        { ratio: 0.65, heightRatio: 0.16 },
     ];
     let elevation = 0;
     sections.forEach((section, index) => {
         const sectionHeight = height * section.heightRatio;
-        drawVolume(group, width * section.ratio, depth * section.ratio, sectionHeight, `${seed}-section-${index}`, 'brick', { baseElevation: elevation });
+        drawVolume(group, width * section.ratio, depth * section.ratio, sectionHeight, `${seed}-tier-${index}`, 'brick', {
+            baseElevation: elevation,
+            drawRoof: true,
+        });
         elevation -= sectionHeight;
     });
 };
@@ -904,24 +1109,15 @@ const addStepped = (group, width, depth, height, seed) => {
 // BRICK TYPE 3: MANSARD
 // ---------------------------------------------------------
 const addMansard = (group, width, depth, height, seed) => {
-    const wallHeight = height * 0.78;
-    const roofHeight = height * 0.22;
+    const wallHeight = height * 0.79;
+    const roofHeight = height * 0.21;
     const roofY = -wallHeight;
     drawVolume(group, width, depth, wallHeight, seed, 'brick', { drawRoof: false });
-    const eaveA = [
-        -width,
-        depth + roofY,
-    ];
-    const eaveB = [
-        0,
-        depth * 2 + roofY,
-    ];
-    const eaveC = [
-        width,
-        depth + roofY,
-    ];
+    const eaveA = [-width, depth + roofY];
+    const eaveB = [0, depth * 2 + roofY];
+    const eaveC = [width, depth + roofY];
     const ridgeA = [
-        -width * 0.60,
+        -width * 0.58,
         depth * 0.65 + roofY - roofHeight,
     ];
     const ridgeB = [
@@ -929,34 +1125,37 @@ const addMansard = (group, width, depth, height, seed) => {
         depth + roofY - roofHeight,
     ];
     const ridgeC = [
-        width * 0.60,
+        width * 0.58,
         depth * 0.65 + roofY - roofHeight,
     ];
     polygon(group, [eaveA, eaveB, ridgeB, ridgeA], 'city-mansard-left', '#5c2a33', '#bd7966', 0.65);
     polygon(group, [eaveB, eaveC, ridgeC, ridgeB], 'city-mansard-right', '#42212b', '#9d514a', 0.65);
     polygon(group, [ridgeA, ridgeB, ridgeC, [0, -height]], 'city-mansard-top', '#743742', '#c18169', 0.65);
+    drawShortChimney(group, width, depth, height, seed);
 };
 // ---------------------------------------------------------
-// CLASSIC GLASS TYPE 1: GRID
+// CLASSIC GLASS TYPE 1: GRID TOWER
 // ---------------------------------------------------------
 const addGrid = (group, width, depth, height, seed) => {
-    drawVolume(group, width, depth, height, seed, 'classic-glass');
+    drawVolume(group, width, depth, height, seed, 'classic-glass', {
+        columns: columnCountFor(width, depth, 'classic-glass'),
+    });
 };
 // ---------------------------------------------------------
-// CLASSIC GLASS TYPE 2: SETBACK
+// CLASSIC GLASS TYPE 2: SETBACK TOWER
 // ---------------------------------------------------------
 const addSetback = (group, width, depth, height, seed) => {
     const sections = [
-        { ratio: 1, heightRatio: 0.52 },
-        { ratio: 0.84, heightRatio: 0.29 },
-        { ratio: 0.67, heightRatio: 0.19 },
+        { ratio: 1, heightRatio: 0.54 },
+        { ratio: 0.83, heightRatio: 0.29 },
+        { ratio: 0.66, heightRatio: 0.17 },
     ];
     let elevation = 0;
     sections.forEach((section, index) => {
         const sectionHeight = height * section.heightRatio;
         drawVolume(group, width * section.ratio, depth * section.ratio, sectionHeight, `${seed}-section-${index}`, 'classic-glass', {
             baseElevation: elevation,
-            columns: columnCountFor(width * section.ratio, 'classic-glass'),
+            columns: columnCountFor(width * section.ratio, depth * section.ratio, 'classic-glass'),
         });
         elevation -= sectionHeight;
     });
@@ -965,48 +1164,77 @@ const addSetback = (group, width, depth, height, seed) => {
 // CLASSIC GLASS TYPE 3: TWIN TOWER
 // ---------------------------------------------------------
 const addTwin = (group, width, depth, height, seed) => {
-    const towerWidth = width * 0.36;
-    const towerDepth = depth * 0.74;
+    const towerWidth = width * 0.35;
+    const towerDepth = depth * 0.72;
     const left = group.append('g')
-        .attr('transform', `translate(${util.toFixed(-width * 0.48)},0)`);
+        .attr('transform', `translate(${util.toFixed(-width * 0.43)},0)`);
     drawVolume(left, towerWidth, towerDepth, height, `${seed}-left`, 'classic-glass');
     const right = group.append('g')
-        .attr('transform', `translate(${util.toFixed(width * 0.48)},${util.toFixed(depth * 0.2)})`);
-    drawVolume(right, towerWidth, towerDepth, height * 0.82, `${seed}-right`, 'classic-glass');
-    // A small bridge proportionate to the tower width.
-    const bridgeY = -height * 0.48;
-    line(group, [-width * 0.12, bridgeY], [width * 0.12, bridgeY + depth * 0.2], '#a5d5e8', 1.0, 'city-skybridge');
+        .attr('transform', `translate(${util.toFixed(width * 0.43)},${util.toFixed(depth * 0.16)})`);
+    drawVolume(right, towerWidth, towerDepth, height * 0.84, `${seed}-right`, 'classic-glass');
+    // Small, proportionate connector between the towers.
+    const bridgeY = -height * 0.47;
+    line(group, [-width * 0.06, bridgeY], [width * 0.06, bridgeY + depth * 0.16], '#a5d5e8', 1, 'city-skybridge');
 };
 // ---------------------------------------------------------
-// MODERN GLASS TYPE 1: NEEDLE
+// LIGHTNING CONDUCTOR
+// Applied to selected landmark buildings, not every tower.
 // ---------------------------------------------------------
-const addNeedle = (group, width, depth, height, seed) => {
-    drawVolume(group, width, depth, height, seed, 'modern-glass');
-    const conductorHeight = Math.min(7, Math.max(3, height * 0.035));
-    line(group, [0, -height], [0, -height - conductorHeight], '#c5edff', 0.8, 'city-lightning-conductor');
+const drawLightningConductor = (group, height, width, seed) => {
+    const rodHeight = Math.max(9, Math.min(16, height * 0.09));
+    const rodTop = -height - rodHeight;
+    const rodBase = -height;
+    // Soft halo behind the conductor's tip.
+    group.append('circle')
+        .attr('class', 'city-lightning-halo')
+        .attr('cx', 0)
+        .attr('cy', rodTop)
+        .attr('r', 3.2)
+        .attr('opacity', 0.48);
+    // Main metal conductor.
+    line(group, [0, rodBase], [0, rodTop], '#effaff', 1.45, 'city-lightning-conductor');
+    // Side arm.
+    line(group, [-width * 0.13, rodTop + rodHeight * 0.28], [width * 0.13, rodTop + rodHeight * 0.28], '#d6effb', 1.05);
+    // Small support mast.
+    line(group, [-width * 0.07, rodBase], [0, rodBase + 1.8], '#b5d8e8', 0.75);
     group.append('circle')
         .attr('class', 'city-antenna-beacon')
         .attr('cx', 0)
-        .attr('cy', -height - conductorHeight)
-        .attr('r', 1.1)
-        .attr('fill', '#fff1be');
+        .attr('cy', rodTop)
+        .attr('r', 1.45)
+        .attr('fill', '#fff4c7')
+        .attr('stroke', '#ffffff')
+        .attr('stroke-width', 0.45);
+    // Small secondary glint.
+    group.append('circle')
+        .attr('cx', width * 0.13)
+        .attr('cy', rodTop + rodHeight * 0.28)
+        .attr('r', 0.65)
+        .attr('fill', '#c9efff');
+    void seed;
 };
 // ---------------------------------------------------------
-// MODERN GLASS TYPE 2: TAPERED
+// MODERN GLASS TYPE 1: NEEDLE TOWER
+// ---------------------------------------------------------
+const addNeedle = (group, width, depth, height, seed) => {
+    drawVolume(group, width, depth, height, seed, 'modern-glass');
+};
+// ---------------------------------------------------------
+// MODERN GLASS TYPE 2: TAPERED TOWER
 // ---------------------------------------------------------
 const addTapered = (group, width, depth, height, seed) => {
     const sections = [
         { ratio: 1, heightRatio: 0.34 },
-        { ratio: 0.90, heightRatio: 0.28 },
-        { ratio: 0.80, heightRatio: 0.23 },
-        { ratio: 0.70, heightRatio: 0.15 },
+        { ratio: 0.91, heightRatio: 0.28 },
+        { ratio: 0.81, heightRatio: 0.23 },
+        { ratio: 0.71, heightRatio: 0.15 },
     ];
     let elevation = 0;
     sections.forEach((section, index) => {
         const sectionHeight = height * section.heightRatio;
-        drawVolume(group, width * section.ratio, depth * section.ratio, sectionHeight, `${seed}-section-${index}`, 'modern-glass', {
+        drawVolume(group, width * section.ratio, depth * section.ratio, sectionHeight, `${seed}-tier-${index}`, 'modern-glass', {
             baseElevation: elevation,
-            columns: columnCountFor(width * section.ratio, 'modern-glass'),
+            columns: columnCountFor(width * section.ratio, depth * section.ratio, 'modern-glass'),
         });
         elevation -= sectionHeight;
     });
@@ -1015,11 +1243,11 @@ const addTapered = (group, width, depth, height, seed) => {
 // MODERN GLASS TYPE 3: CANTILEVER
 // ---------------------------------------------------------
 const addCantilever = (group, width, depth, height, seed) => {
-    const lowerHeight = height * 0.52;
+    const lowerHeight = height * 0.53;
     drawVolume(group, width * 0.82, depth * 0.86, lowerHeight, `${seed}-lower`, 'modern-glass');
     const upper = group.append('g')
-        .attr('transform', `translate(${util.toFixed(width * 0.12)},0)`);
-    drawVolume(upper, width * 0.86, depth * 0.86, height - lowerHeight, `${seed}-upper`, 'modern-glass', { baseElevation: -lowerHeight });
+        .attr('transform', `translate(${util.toFixed(width * 0.07)},0)`);
+    drawVolume(upper, width * 0.83, depth * 0.86, height - lowerHeight, `${seed}-upper`, 'modern-glass', { baseElevation: -lowerHeight });
 };
 // ---------------------------------------------------------
 // ARCHITECTURE DISPATCHER
@@ -1066,65 +1294,145 @@ const createCityContrib = (svg, userInfo, x, y, width, height, settings, isForce
     if (maximum <= 0)
         return;
     const firstDate = calendar[0].date;
-    const sundayOfFirstWeek = toEpochDays(firstDate) - firstDate.getUTCDay();
+    const firstSunday = toEpochDays(firstDate) - firstDate.getUTCDay();
     const weekCount = Math.ceil((calendar.length + firstDate.getUTCDay()) / 7);
-    const dx = width / 64;
+    // Four neighbourhoods, each receiving approximately
+    // one quarter of the calendar weeks.
+    const weeksPerNeighbourhood = Math.ceil(weekCount / 4);
+    const dx = Math.min(24, width / 50, height / 30);
     const dy = dx * Math.tan(ANGLE * Math.PI / 180);
-    // The occupied footprint is 90% of each plot.
-    const tileWidth = dx * 0.96;
-    const tileDepth = dy * 0.96;
-    const buildingWidth = tileWidth * 0.90;
-    const buildingDepth = tileDepth * 0.90;
-    const offsetX = x + dx * 7;
-    const offsetY = y + height - (weekCount + 7) * dy;
+    const tileWidth = dx * 0.92;
+    const tileDepth = dy * 0.92;
+    const buildingWidth = tileWidth * 0.84;
+    const buildingDepth = tileDepth * 0.84;
+    const blockSpanX = (weeksPerNeighbourhood + 5) * dx;
+    const blockSpanY = (weeksPerNeighbourhood + 5) * dy;
+    // The central gap is deliberately sized for Central Park.
+    const parkGapX = dx * 7;
+    const parkGapY = dy * 6;
+    const districtPitchX = blockSpanX + 2 * tileWidth + parkGapX;
+    const districtPitchY = blockSpanY + 2 * tileDepth + parkGapY;
+    const totalWidth = 2 * blockSpanX + 4 * tileWidth + parkGapX;
+    const totalHeight = 2 * blockSpanY + 4 * tileDepth + parkGapY;
+    const startX = x + (width - totalWidth) / 2 + tileWidth;
+    const startY = y + (height - totalHeight) / 2;
+    // -----------------------------------------------------
+    // CREATE THE CALENDAR PLOTS IN FOUR NEIGHBOURHOODS
+    // -----------------------------------------------------
+    const plots = calendar.map((day, index) => {
+        const week = Math.floor((toEpochDays(day.date) - firstSunday) / 7);
+        const dayOfWeek = day.date.getUTCDay();
+        const district = Math.min(3, Math.floor(week / weeksPerNeighbourhood));
+        const localWeek = week - district * weeksPerNeighbourhood;
+        const districtColumn = district % 2;
+        const districtRow = Math.floor(district / 2);
+        // Same date and weekday identity, repositioned into
+        // four compact calendar neighbourhoods.
+        const px = startX +
+            districtColumn * districtPitchX +
+            (localWeek - dayOfWeek + 6) * dx;
+        const py = startY +
+            districtRow * districtPitchY +
+            (localWeek + dayOfWeek) * dy;
+        const ratio = Math.max(0, Math.min(1, day.contributionCount / maximum));
+        const material = categoryFor(ratio);
+        const seed = util.toIsoDate(day.date);
+        return {
+            index,
+            district,
+            x: px,
+            y: py,
+            count: day.contributionCount,
+            ratio,
+            material,
+            seed,
+            palette: Math.floor(random(`${seed}-building-palette`) * 8),
+            height: heightFor(ratio, material),
+            landmark: false,
+        };
+    });
+    // Assign varied architecture.
+    plots.forEach((plot) => {
+        if (plot.count <= 0)
+            return;
+        plot.style = styleFor(calendar[plot.index].date, plot.material);
+    });
+    // Select the strongest modern building in each district
+    // as a possible landmark.
+    for (let district = 0; district < 4; district++) {
+        const candidates = plots
+            .filter((plot) => plot.district === district &&
+            plot.material === 'modern-glass' &&
+            plot.count > 0)
+            .sort((a, b) => b.count - a.count);
+        if (candidates.length > 0) {
+            candidates[0].landmark = true;
+            candidates[0].style = 'needle';
+        }
+    }
+    // The global maximum always receives a visible conductor.
+    const globalLandmark = plots
+        .filter((plot) => plot.count > 0)
+        .sort((a, b) => b.count - a.count)[0];
+    if (globalLandmark &&
+        globalLandmark.material === 'modern-glass') {
+        globalLandmark.landmark = true;
+        globalLandmark.style = 'needle';
+    }
+    // -----------------------------------------------------
+    // REGISTER MATERIAL GRADIENTS
+    // -----------------------------------------------------
     addCityDefinitions(svg);
     const city = svg.append('g')
         .attr('class', 'contribution-city');
-    const plots = calendar.map((day, index) => {
-        const week = Math.floor((toEpochDays(day.date) -
-            sundayOfFirstWeek) / 7);
-        const dayOfWeek = day.date.getUTCDay();
-        const px = offsetX + (week - dayOfWeek) * dx;
-        const py = offsetY + (week + dayOfWeek) * dy;
-        const ratio = Math.min(1, Math.max(0, day.contributionCount / maximum));
-        const material = categoryFor(ratio);
-        const seed = util.toIsoDate(day.date);
-        const style = day.contributionCount > 0
-            ? styleFor(day.date, material)
-            : undefined;
-        return {
-            index,
-            day,
-            x: px,
-            y: py,
-            ratio,
-            material,
-            style,
-            seed,
-            height: heightFor(ratio),
-            palette: Math.floor(random(`${seed}-palette`) * 8),
-        };
-    });
-    // Ground is drawn before every building.
+    // -----------------------------------------------------
+    // CENTRAL PARK POSITION
+    // -----------------------------------------------------
+    const parkBounds = {
+        left: startX + blockSpanX + tileWidth,
+        top: startY + blockSpanY + 2 * tileDepth,
+        width: parkGapX,
+        height: parkGapY,
+    };
+    // -----------------------------------------------------
+    // PASS 1: ALL GROUND TILES
+    // -----------------------------------------------------
     plots.forEach((plot) => {
         const ground = city.append('g')
             .attr('transform', `translate(${util.toFixed(plot.x)},${util.toFixed(plot.y)})`);
-        drawGroundTile(ground, tileWidth, tileDepth);
+        drawGroundTile(ground, tileWidth, tileDepth, plot.seed);
     });
-    // Back-to-front painter's order.
-    const ordered = plots
-        .filter((plot) => plot.day.contributionCount > 0 && plot.style)
+    // -----------------------------------------------------
+    // PASS 2: CENTRAL PARK
+    // -----------------------------------------------------
+    drawCentralPark(city, parkBounds);
+    // -----------------------------------------------------
+    // PASS 3: BUILDINGS, BACK TO FRONT
+    // -----------------------------------------------------
+    const orderedPlots = plots
+        .filter((plot) => plot.count > 0 && plot.style)
         .slice()
         .sort((a, b) => a.y - b.y || a.x - b.x);
-    ordered.forEach((plot) => {
+    orderedPlots.forEach((plot) => {
         const building = city.append('g')
-            .attr('class', `city-day city-category-${plot.material} city-style-${plot.style} city-palette-${plot.palette}`)
+            .attr('class', [
+            'city-day',
+            `city-category-${plot.material}`,
+            `city-style-${plot.style}`,
+            `city-palette-${plot.palette}`,
+            `city-district-${plot.district}`,
+            plot.landmark ? 'city-landmark' : '',
+        ].filter(Boolean).join(' '))
             .attr('data-contribution-percent', util.toFixed(plot.ratio * 100))
             .attr('transform', `translate(${util.toFixed(plot.x)},${util.toFixed(plot.y)})`);
         drawFoundation(building, buildingWidth, buildingDepth);
         const structure = building.append('g')
             .attr('class', 'city-structure');
         renderBuilding(structure, plot.style, buildingWidth, buildingDepth, plot.height, plot.seed);
+        // Visible lightning conductors on selected landmarks.
+        if (plot.landmark) {
+            drawLightningConductor(structure, plot.height, buildingWidth, plot.seed);
+        }
         if (settings.growingAnimation || isForcedAnimation) {
             structure.append('animate')
                 .attr('attributeName', 'opacity')
@@ -1185,7 +1493,7 @@ const createColors = (settings) => {
     }
     cssColors.push(`.fill-weak { fill: ${settings.weakColor}; }`, `.stroke-weak { stroke: ${settings.weakColor}; }`, '.radar {', 'stroke-width: 4px;', `stroke: ${settings.radarColor};`, `fill: ${settings.radarColor};`, 'fill-opacity: 0.5;', '}');
     // -----------------------------------------------------
-    // CITY FOUNDATION
+    // CITY BASE AND NIGHTTIME PAVEMENT
     // -----------------------------------------------------
     cssColors.push(`
         .contribution-city {
@@ -1196,42 +1504,183 @@ const createColors = (settings) => {
         .city-day {
             stroke-linejoin: round;
             stroke-linecap: round;
-
-            --classic-hue: 0deg;
-            --modern-hue: 0deg;
-            --brick-hue: 0deg;
-
-            --classic-saturation: 1;
-            --modern-saturation: 1.15;
-            --brick-saturation: 1;
-
-            --classic-roof: #326b84;
-            --modern-roof: #478ba6;
-            --brick-roof: #9d484b;
-
-            --reflection-strength: 0.15;
-            --frame-color: #06131e;
-        }
-
-        .city-ground-tile {
-            fill: #101d2b;
-            stroke: #52697d;
-            stroke-width: 0.65px;
-        }
-
-        .city-foundation {
-            fill: #203346;
-            stroke: #879daf;
-            stroke-width: 0.65px;
         }
 
         .city-structure {
             isolation: isolate;
         }
 
-        .city-night-sky {
-            fill: #081421;
-            stroke: #20394e;
+        .city-ground-tile {
+            fill: #111f2c;
+            stroke: #697a89;
+            stroke-width: 0.6px;
+        }
+
+        .city-foundation {
+            fill: #26394a;
+            stroke: #91a4b2;
+            stroke-width: 0.6px;
+        }
+
+        .city-day:hover {
+            filter: brightness(1.08);
+        }
+    `);
+    // -----------------------------------------------------
+    // CENTRAL PARK
+    // Inspired by Central Park after dark:
+    // dark tree canopy, winding paths, warm lamps and pond.
+    // -----------------------------------------------------
+    cssColors.push(`
+        .central-park {
+            isolation: isolate;
+        }
+
+        .city-park-ground {
+            fill: #0b261e;
+            stroke: #68836a;
+            stroke-width: 1px;
+        }
+
+        .city-park-lawn {
+            fill: #17382b;
+            stroke: #45694a;
+            stroke-width: 0.7px;
+        }
+
+        .city-park-path-edge {
+            stroke: #665e4b;
+            stroke-width: 7px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+        }
+
+        .city-park-path {
+            stroke: #b9ab84;
+            stroke-width: 4.8px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+        }
+
+        .city-park-path-highlight {
+            stroke: #e0d3af;
+            stroke-width: 0.9px;
+            stroke-linecap: round;
+            fill: none;
+            opacity: 0.75;
+        }
+
+        .city-park-pond {
+            fill: #102f40;
+            stroke: #538a94;
+            stroke-width: 0.8px;
+        }
+
+        .city-park-pond-reflection {
+            fill: #7cb0b4;
+            opacity: 0.42;
+        }
+
+        .city-park-tree {
+            fill: #102d22;
+            stroke: #65815a;
+            stroke-width: 0.6px;
+        }
+
+        .city-park-tree-highlight {
+            fill: #45684a;
+            opacity: 0.8;
+        }
+
+        .city-park-tree-core {
+            fill: #091f19;
+            stroke: #2d563b;
+            stroke-width: 0.45px;
+        }
+
+        .city-park-lamp-glow {
+            fill: #f7d58a;
+            opacity: 0.23;
+        }
+
+        .city-park-lamp {
+            fill: #f8e4a6;
+            stroke: #c6a96f;
+            stroke-width: 0.35px;
+        }
+
+        .city-park-lamp-core {
+            fill: #fffbe3;
+        }
+
+        .city-park-bench {
+            fill: #5b4632;
+            stroke: #b08b61;
+            stroke-width: 0.45px;
+        }
+    `);
+    // -----------------------------------------------------
+    // BRICK FAÇADES
+    // -----------------------------------------------------
+    cssColors.push(`
+        .city-brick-left {
+            fill: url(#city-brick-left-gradient);
+            stroke: #301923;
+            stroke-width: 0.65px;
+        }
+
+        .city-brick-right {
+            fill: url(#city-brick-right-gradient);
+            stroke: #21131d;
+            stroke-width: 0.65px;
+        }
+
+        .city-brick-course {
+            stroke: rgba(236, 169, 140, 0.52);
+            stroke-width: 0.4px;
+        }
+
+        .city-brick-roof {
+            fill: #9b454b;
+            stroke: #351b23;
+            stroke-width: 0.75px;
+        }
+
+        .city-brick-chimney-left {
+            fill: #743c39;
+            stroke: #291a20;
+        }
+
+        .city-brick-chimney-right {
+            fill: #512a30;
+            stroke: #291a20;
+        }
+
+        .city-mansard-left {
+            fill: #5c2a33;
+            stroke: #bd7966;
+        }
+
+        .city-mansard-right {
+            fill: #42212b;
+            stroke: #9d514a;
+        }
+
+        .city-mansard-top {
+            fill: #743742;
+            stroke: #c18169;
+        }
+
+        .city-water-tank-wall {
+            fill: #634c43;
+            stroke: #d1a17c;
+        }
+
+        .city-water-tank-roof {
+            fill: #986b54;
+            stroke: #e0b18b;
         }
     `);
     // -----------------------------------------------------
@@ -1241,32 +1690,29 @@ const createColors = (settings) => {
         .city-glass-left {
             fill: url(#city-classic-left-gradient);
             stroke: #071522;
-            stroke-width: 0.55px;
-            filter:
-                hue-rotate(var(--classic-hue))
-                saturate(var(--classic-saturation));
+            stroke-width: 0.6px;
         }
 
         .city-glass-right {
             fill: url(#city-classic-right-gradient);
             stroke: #030e19;
-            stroke-width: 0.55px;
-            filter:
-                hue-rotate(var(--classic-hue))
-                saturate(var(--classic-saturation))
-                brightness(0.88);
+            stroke-width: 0.6px;
         }
 
-        .city-category-classic-glass .city-classic-roof {
-            fill: var(--classic-roof);
-            stroke: #91bfd1;
+        .city-classic-roof {
+            fill: #326b84;
+            stroke: #9bc4d4;
             stroke-width: 0.75px;
         }
 
         .city-old-mullion {
-            stroke: var(--frame-color);
+            stroke: #06131e;
             stroke-linejoin: miter;
             stroke-linecap: square;
+        }
+
+        .city-floor-band {
+            stroke: #071521;
         }
     `);
     // -----------------------------------------------------
@@ -1277,25 +1723,18 @@ const createColors = (settings) => {
             fill: url(#city-modern-left-gradient);
             stroke: #39738c;
             stroke-width: 0.4px;
-            filter:
-                hue-rotate(var(--modern-hue))
-                saturate(var(--modern-saturation));
         }
 
         .city-category-modern-glass .city-glass-right {
             fill: url(#city-modern-right-gradient);
             stroke: #0a293c;
             stroke-width: 0.4px;
-            filter:
-                hue-rotate(var(--modern-hue))
-                saturate(var(--modern-saturation))
-                brightness(0.86);
         }
 
-        .city-category-modern-glass .city-modern-roof {
-            fill: var(--modern-roof);
+        .city-modern-roof {
+            fill: url(#city-roof-glass-gradient);
             stroke: #a4d5e8;
-            stroke-width: 0.7px;
+            stroke-width: 0.75px;
         }
 
         .city-glass-reflection {
@@ -1305,68 +1744,16 @@ const createColors = (settings) => {
         }
 
         .city-modern-column {
-            stroke: #8bbbd0;
+            stroke: #8ab9cf;
             stroke-linecap: square;
-        }
-    `);
-    // -----------------------------------------------------
-    // HISTORIC RED BRICK
-    // -----------------------------------------------------
-    cssColors.push(`
-        .city-brick-left {
-            fill: url(#city-brick-left-gradient);
-            stroke: #301923;
-            stroke-width: 0.65px;
-            filter:
-                hue-rotate(var(--brick-hue))
-                saturate(var(--brick-saturation));
-        }
-
-        .city-brick-right {
-            fill: url(#city-brick-right-gradient);
-            stroke: #21131d;
-            stroke-width: 0.65px;
-            filter:
-                hue-rotate(var(--brick-hue))
-                saturate(var(--brick-saturation))
-                brightness(0.84);
-        }
-
-        .city-category-brick .city-brick-roof {
-            fill: var(--brick-roof);
-            stroke: #351b23;
-            stroke-width: 0.75px;
-        }
-
-        .city-brick-course {
-            stroke: rgba(236, 169, 140, 0.52);
-            stroke-width: 0.4px;
-        }
-
-        .city-mansard-left {
-            fill: #5c2a33;
-            stroke: #bd7966;
-            stroke-width: 0.65px;
-        }
-
-        .city-mansard-right {
-            fill: #42212b;
-            stroke: #9d514a;
-            stroke-width: 0.65px;
-        }
-
-        .city-mansard-top {
-            fill: #743742;
-            stroke: #c18169;
-            stroke-width: 0.65px;
+            opacity: 0.8;
         }
     `);
     // -----------------------------------------------------
     // WINDOWS
-    //
-    // Deliberately no fixed fill value here.
-    // TypeScript assigns an independent inline fill to every
-    // window, preserving its randomly selected yellow shade.
+    // IMPORTANT:
+    // Do not assign fixed fills here. Each window receives
+    // its individual deterministic colour from TypeScript.
     // -----------------------------------------------------
     cssColors.push(`
         .city-window {
@@ -1376,13 +1763,13 @@ const createColors = (settings) => {
 
         .city-window-lit {
             opacity: 1;
-            stroke: rgba(184, 139, 68, 0.40);
+            stroke: rgba(184, 139, 68, 0.4);
             stroke-width: 0.35px;
         }
 
         .city-window-dark {
             opacity: 0.98;
-            stroke: rgba(3, 13, 25, 0.85);
+            stroke: rgba(3, 13, 25, 0.82);
             stroke-width: 0.4px;
         }
 
@@ -1391,27 +1778,197 @@ const createColors = (settings) => {
         }
 
         .city-category-classic-glass .city-window-lit {
-            stroke: rgba(207, 172, 105, 0.38);
+            stroke: rgba(207, 172, 105, 0.4);
         }
 
         .city-category-modern-glass .city-window-lit {
-            stroke: rgba(195, 228, 239, 0.55);
+            stroke: rgba(195, 228, 239, 0.5);
         }
     `);
     // -----------------------------------------------------
-    // ARCHITECTURAL VARIATIONS
+    // EIGHT BUILDING PALETTES
+    // Random palette classes are assigned in TypeScript.
+    // -----------------------------------------------------
+    const palettes = [
+        {
+            name: 'classic-manhattan',
+            classic: '0deg',
+            modern: '-5deg',
+            brick: '0deg',
+            saturation: '1.10',
+            brightness: '1',
+            brickSaturation: '1.06',
+            roofBrick: '#9f494b',
+            roofClassic: '#356f88',
+            roofModern: '#4b90aa',
+        },
+        {
+            name: 'sapphire-champagne',
+            classic: '10deg',
+            modern: '8deg',
+            brick: '-4deg',
+            saturation: '1.22',
+            brightness: '1.02',
+            brickSaturation: '0.98',
+            roofBrick: '#91474a',
+            roofClassic: '#3e6687',
+            roofModern: '#5689a7',
+        },
+        {
+            name: 'petrol-copper',
+            classic: '-16deg',
+            modern: '-13deg',
+            brick: '8deg',
+            saturation: '1.17',
+            brightness: '0.98',
+            brickSaturation: '1.15',
+            roofBrick: '#a04b42',
+            roofClassic: '#2b7481',
+            roofModern: '#398d9b',
+        },
+        {
+            name: 'midnight-indigo',
+            classic: '27deg',
+            modern: '22deg',
+            brick: '-10deg',
+            saturation: '1.25',
+            brightness: '0.98',
+            brickSaturation: '1.04',
+            roofBrick: '#87434f',
+            roofClassic: '#465b88',
+            roofModern: '#4a7da2',
+        },
+        {
+            name: 'deep-ocean',
+            classic: '-11deg',
+            modern: '-18deg',
+            brick: '4deg',
+            saturation: '1.02',
+            brightness: '1.03',
+            brickSaturation: '1.08',
+            roofBrick: '#a35147',
+            roofClassic: '#315f76',
+            roofModern: '#39849d',
+        },
+        {
+            name: 'steel-copper',
+            classic: '17deg',
+            modern: '12deg',
+            brick: '12deg',
+            saturation: '0.96',
+            brightness: '1.02',
+            brickSaturation: '1.18',
+            roofBrick: '#ad5a47',
+            roofClassic: '#597487',
+            roofModern: '#508795',
+        },
+        {
+            name: 'emerald-gold',
+            classic: '-28deg',
+            modern: '-24deg',
+            brick: '-3deg',
+            saturation: '1.20',
+            brightness: '0.99',
+            brickSaturation: '1.02',
+            roofBrick: '#94494b',
+            roofClassic: '#28766d',
+            roofModern: '#39877c',
+        },
+        {
+            name: 'royal-blue',
+            classic: '33deg',
+            modern: '28deg',
+            brick: '-8deg',
+            saturation: '1.12',
+            brightness: '1.02',
+            brickSaturation: '1.10',
+            roofBrick: '#974752',
+            roofClassic: '#405d86',
+            roofModern: '#39739d',
+        },
+    ];
+    palettes.forEach((palette, index) => {
+        cssColors.push(`
+            .city-palette-${index} {
+                --classic-hue: ${palette.classic};
+                --modern-hue: ${palette.modern};
+                --brick-hue: ${palette.brick};
+                --building-saturation: ${palette.saturation};
+                --building-brightness: ${palette.brightness};
+                --brick-saturation: ${palette.brickSaturation};
+                --brick-roof: ${palette.roofBrick};
+                --classic-roof: ${palette.roofClassic};
+                --modern-roof: ${palette.roofModern};
+            }
+
+            .city-palette-${index}.city-category-classic-glass .city-glass-left {
+                filter:
+                    hue-rotate(var(--classic-hue))
+                    saturate(var(--building-saturation))
+                    brightness(var(--building-brightness));
+            }
+
+            .city-palette-${index}.city-category-classic-glass .city-glass-right {
+                filter:
+                    hue-rotate(var(--classic-hue))
+                    saturate(var(--building-saturation))
+                    brightness(0.86);
+            }
+
+            .city-palette-${index}.city-category-modern-glass .city-glass-left {
+                filter:
+                    hue-rotate(var(--modern-hue))
+                    saturate(var(--building-saturation))
+                    brightness(var(--building-brightness));
+            }
+
+            .city-palette-${index}.city-category-modern-glass .city-glass-right {
+                filter:
+                    hue-rotate(var(--modern-hue))
+                    saturate(var(--building-saturation))
+                    brightness(0.86);
+            }
+
+            .city-palette-${index}.city-category-brick .city-brick-left {
+                filter:
+                    hue-rotate(var(--brick-hue))
+                    saturate(var(--brick-saturation));
+            }
+
+            .city-palette-${index}.city-category-brick .city-brick-right {
+                filter:
+                    hue-rotate(var(--brick-hue))
+                    saturate(var(--brick-saturation))
+                    brightness(0.84);
+            }
+
+            .city-palette-${index}.city-category-brick .city-brick-roof {
+                fill: var(--brick-roof);
+            }
+
+            .city-palette-${index}.city-category-classic-glass .city-classic-roof {
+                fill: var(--classic-roof);
+            }
+
+            .city-palette-${index}.city-category-modern-glass .city-modern-roof {
+                fill: var(--modern-roof);
+            }
+        `);
+    });
+    // -----------------------------------------------------
+    // STYLE-SPECIFIC ARCHITECTURAL TREATMENTS
     // -----------------------------------------------------
     cssColors.push(`
         .city-style-warehouse .city-brick-roof {
-            filter: brightness(0.93);
+            filter: brightness(0.94);
         }
 
         .city-style-stepped .city-brick-roof {
-            filter: brightness(1.10);
+            filter: brightness(1.08);
         }
 
-        .city-style-mansard .city-brick-roof {
-            filter: brightness(0.84);
+        .city-style-mansard .city-mansard-top {
+            filter: brightness(0.9);
         }
 
         .city-style-grid .city-classic-roof {
@@ -1419,11 +1976,11 @@ const createColors = (settings) => {
         }
 
         .city-style-setback .city-classic-roof {
-            filter: brightness(0.89);
+            filter: brightness(0.91);
         }
 
         .city-style-twin .city-classic-roof {
-            filter: brightness(1.12);
+            filter: brightness(1.10);
         }
 
         .city-style-needle .city-modern-roof {
@@ -1431,7 +1988,7 @@ const createColors = (settings) => {
         }
 
         .city-style-tapered .city-modern-roof {
-            filter: brightness(0.95);
+            filter: brightness(0.96);
         }
 
         .city-style-cantilever .city-modern-roof {
@@ -1439,133 +1996,32 @@ const createColors = (settings) => {
         }
     `);
     // -----------------------------------------------------
-    // EIGHT COLOUR PALETTES
-    // Each building gets a stable palette class from the
-    // deterministic random generator in create-city-contrib.
+    // LANDMARK LIGHTNING CONDUCTORS
     // -----------------------------------------------------
     cssColors.push(`
-        /* 0: Manhattan blue and traditional amber */
-        .city-palette-0 {
-            --classic-hue: 0deg;
-            --modern-hue: 0deg;
-            --brick-hue: 0deg;
-            --classic-saturation: 1.10;
-            --modern-saturation: 1.22;
-            --brick-saturation: 1.05;
-            --classic-roof: #356d85;
-            --modern-roof: #4d92aa;
-            --brick-roof: #a14b4c;
-            --reflection-strength: 0.17;
-            --frame-color: #06131e;
+        .city-landmark {
+            filter: drop-shadow(0 1px 1px rgba(1, 9, 18, 0.35));
         }
 
-        /* 1: Sapphire and champagne */
-        .city-palette-1 {
-            --classic-hue: 12deg;
-            --modern-hue: 8deg;
-            --brick-hue: -4deg;
-            --classic-saturation: 1.20;
-            --modern-saturation: 1.30;
-            --brick-saturation: 0.95;
-            --classic-roof: #3d6485;
-            --modern-roof: #5288a5;
-            --brick-roof: #91474a;
-            --reflection-strength: 0.20;
-            --frame-color: #091522;
+        .city-lightning-conductor {
+            stroke: #eaf8ff;
+            stroke-width: 1.45px;
+            stroke-linecap: round;
         }
 
-        /* 2: Petrol and copper */
-        .city-palette-2 {
-            --classic-hue: -18deg;
-            --modern-hue: -13deg;
-            --brick-hue: 8deg;
-            --classic-saturation: 1.18;
-            --modern-saturation: 1.32;
-            --brick-saturation: 1.15;
-            --classic-roof: #2b7481;
-            --modern-roof: #398d9b;
-            --brick-roof: #a04b42;
-            --reflection-strength: 0.19;
-            --frame-color: #06161c;
+        .city-lightning-halo {
+            fill: #ffeab4;
+            opacity: 0.24;
         }
 
-        /* 3: Midnight indigo */
-        .city-palette-3 {
-            --classic-hue: 30deg;
-            --modern-hue: 24deg;
-            --brick-hue: -10deg;
-            --classic-saturation: 1.28;
-            --modern-saturation: 1.33;
-            --brick-saturation: 1.04;
-            --classic-roof: #465b88;
-            --modern-roof: #4a7da2;
-            --brick-roof: #87434f;
-            --reflection-strength: 0.20;
-            --frame-color: #0a1028;
-        }
-
-        /* 4: Deep ocean and silver */
-        .city-palette-4 {
-            --classic-hue: -12deg;
-            --modern-hue: -19deg;
-            --brick-hue: 4deg;
-            --classic-saturation: 0.98;
-            --modern-saturation: 1.19;
-            --brick-saturation: 1.09;
-            --classic-roof: #315f76;
-            --modern-roof: #39849d;
-            --brick-roof: #a35147;
-            --reflection-strength: 0.22;
-            --frame-color: #06131e;
-        }
-
-        /* 5: Steel blue and warm copper */
-        .city-palette-5 {
-            --classic-hue: 18deg;
-            --modern-hue: 12deg;
-            --brick-hue: 12deg;
-            --classic-saturation: 0.94;
-            --modern-saturation: 1.15;
-            --brick-saturation: 1.18;
-            --classic-roof: #597487;
-            --modern-roof: #508795;
-            --brick-roof: #ad5a47;
-            --reflection-strength: 0.16;
-            --frame-color: #0b1821;
-        }
-
-        /* 6: Emerald and antique gold */
-        .city-palette-6 {
-            --classic-hue: -30deg;
-            --modern-hue: -26deg;
-            --brick-hue: -3deg;
-            --classic-saturation: 1.20;
-            --modern-saturation: 1.35;
-            --brick-saturation: 0.98;
-            --classic-roof: #28766d;
-            --modern-roof: #39877c;
-            --brick-roof: #94494b;
-            --reflection-strength: 0.19;
-            --frame-color: #061815;
-        }
-
-        /* 7: Royal blue and charcoal */
-        .city-palette-7 {
-            --classic-hue: 35deg;
-            --modern-hue: 30deg;
-            --brick-hue: -8deg;
-            --classic-saturation: 1.05;
-            --modern-saturation: 1.27;
-            --brick-saturation: 1.10;
-            --classic-roof: #405d86;
-            --modern-roof: #39739d;
-            --brick-roof: #974752;
-            --reflection-strength: 0.19;
-            --frame-color: #080e18;
+        .city-antenna-beacon {
+            fill: #fff4c7;
+            stroke: #ffffff;
+            stroke-width: 0.45px;
         }
     `);
     // -----------------------------------------------------
-    // ROOFTOPS AND ARCHITECTURAL DETAILS
+    // ROOFTOPS AND DETAIL MATERIALS
     // -----------------------------------------------------
     cssColors.push(`
         .city-roof {
@@ -1573,27 +2029,17 @@ const createColors = (settings) => {
             stroke-width: 0.75px;
         }
 
-        .city-classic-roof {
-            fill: var(--classic-roof);
-            stroke: #8db9cd;
-        }
-
-        .city-modern-roof {
-            fill: url(#city-roof-glass-gradient);
-            stroke: #a4d5e8;
-        }
-
-        .city-brick-roof {
-            fill: var(--brick-roof);
-            stroke: #351b23;
-        }
-
         .city-water-tank-wall {
-            stroke: #bd987e;
+            stroke: #c59a78;
         }
 
         .city-water-tank-roof {
             stroke: #e0b18b;
+        }
+
+        .city-brick-chimney-left,
+        .city-brick-chimney-right {
+            stroke-width: 0.45px;
         }
 
         .city-skybridge {
@@ -1601,21 +2047,12 @@ const createColors = (settings) => {
             stroke-width: 1px;
         }
 
-        .city-lightning-conductor {
-            stroke: #c5edff;
-            stroke-width: 0.8px;
-        }
-
-        .city-antenna-beacon {
-            fill: #fff1be;
-        }
-
-        .city-old-mullion {
-            stroke: var(--frame-color);
+        .city-floor-band {
+            opacity: 0.82;
         }
     `);
     // -----------------------------------------------------
-    // EXISTING NORMAL CONTRIBUTION PALETTE
+    // EXISTING NORMAL CONTRIBUTION COLOURS
     // -----------------------------------------------------
     if (settings.type === 'normal') {
         settings.contribColors.forEach((color, i) => {
@@ -1635,7 +2072,7 @@ const createColors = (settings) => {
         });
     }
     // -----------------------------------------------------
-    // EXISTING SEASONAL CONTRIBUTION PALETTE
+    // EXISTING SEASONAL CONTRIBUTION COLOURS
     // -----------------------------------------------------
     if (settings.type === 'season') {
         let n = 0;
@@ -1676,7 +2113,7 @@ const createColors = (settings) => {
         });
     }
     // -----------------------------------------------------
-    // EXISTING BITMAP CONTRIBUTION PALETTE
+    // EXISTING BITMAP CONTRIBUTION COLOURS
     // -----------------------------------------------------
     if (settings.type === 'bitmap') {
         settings.contribPatterns.forEach((pattern, i) => {
@@ -1698,7 +2135,7 @@ const createColors = (settings) => {
         });
     }
     // -----------------------------------------------------
-    // EXISTING RAINBOW CONTRIBUTION PALETTE
+    // EXISTING RAINBOW CONTRIBUTION COLOURS
     // -----------------------------------------------------
     if (settings.type === 'rainbow') {
         const hues = [0, 60, 120, 180, 240, 300, 360];
@@ -1729,7 +2166,7 @@ const createColors = (settings) => {
     return cssColors.join('\n');
 };
 // ---------------------------------------------------------
-// LIGHT / DARK MODE
+// LIGHT AND DARK MODE
 // ---------------------------------------------------------
 const createCssColors = (settings) => {
     const cssColors = [];

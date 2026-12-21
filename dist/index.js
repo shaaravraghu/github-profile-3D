@@ -438,18 +438,12 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.createCityContrib = void 0;
 const util = __importStar(__nccwpck_require__(71010));
 const ANGLE = 30;
-const LIT_WINDOW_PROBABILITY = 0.85;
-const STYLES = [
-    'needle',
-    'art-deco',
-    'tapered',
-    'grid',
-    'twin',
-    'cantilever',
-    'warehouse',
-    'stepped',
-    'mansard',
-];
+const LIT_PROBABILITY = 0.85;
+const STYLES = {
+    brick: ['warehouse', 'stepped', 'mansard'],
+    'old-glass': ['grid', 'setback', 'twin'],
+    'modern-glass': ['needle', 'tapered', 'cantilever'],
+};
 const toEpochDays = (date) => Math.floor(date.getTime() / 86400000);
 const random = (seed) => {
     let hash = 2166136261;
@@ -459,18 +453,16 @@ const random = (seed) => {
     }
     return (hash >>> 0) / 4294967295;
 };
-const polygon = (group, points, className, fill, stroke = '#020914', strokeWidth = 0.7) => {
+const polygon = (group, points, className, fill, stroke = '#07111d', strokeWidth = 0.65) => {
     group.append('polygon')
-        .attr('points', points
-        .map(([px, py]) => `${util.toFixed(px)},${util.toFixed(py)}`)
-        .join(' '))
+        .attr('points', points.map(([px, py]) => `${util.toFixed(px)},${util.toFixed(py)}`).join(' '))
         .attr('class', className)
         .attr('fill', fill)
         .attr('stroke', stroke)
         .attr('stroke-width', strokeWidth)
         .attr('stroke-linejoin', 'round');
 };
-const drawLine = (group, a, b, color, strokeWidth = 1) => {
+const line = (group, a, b, color, strokeWidth = 1) => {
     group.append('line')
         .attr('x1', a[0])
         .attr('y1', a[1])
@@ -480,328 +472,327 @@ const drawLine = (group, a, b, color, strokeWidth = 1) => {
         .attr('stroke-width', strokeWidth)
         .attr('stroke-linecap', 'round');
 };
-// ---------------------------------------------------------
-// CONTRIBUTION CLASSIFICATION
-// ---------------------------------------------------------
-const getCategory = (percentage) => {
-    if (percentage <= 25)
-        return 'low';
-    if (percentage <= 50)
-        return 'mid';
-    if (percentage <= 75)
-        return 'high';
-    return 'landmark';
+const categoryFor = (percentage) => {
+    if (percentage < 20)
+        return 'brick';
+    if (percentage < 70)
+        return 'old-glass';
+    return 'modern-glass';
 };
-const getBuildingHeight = (percentage) => {
-    return 12 + Math.pow(percentage / 100, 0.85) * 145;
+const heightFor = (percentage) => 12 + Math.pow(percentage / 100, 0.85) * 145;
+const styleFor = (date, category) => {
+    const choices = STYLES[category];
+    const index = Math.floor(random(`${util.toIsoDate(date)}-building-style`) * choices.length);
+    return choices[index];
 };
 // ---------------------------------------------------------
-// GROUND AND FOUNDATION
+// GROUND
 // ---------------------------------------------------------
-const drawGroundTile = (group, width, depth, seed) => {
-    const variation = random(seed);
-    const groundColor = variation > 0.92
-        ? '#1a2a3b'
-        : '#101c2b';
+const drawGroundTile = (group, width, depth) => {
     polygon(group, [
         [0, 0],
         [width, depth],
         [0, depth * 2],
         [-width, depth],
-    ], 'city-ground-tile', groundColor, '#526171', 0.65);
-    drawLine(group, [-width * 0.8, depth], [0, depth * 1.8], '#657484', 0.35);
+    ], 'city-ground-tile', '#111d2b', '#526476', 0.65);
 };
 const drawFoundation = (group, width, depth) => {
     polygon(group, [
-        [0, 0],
-        [width, depth],
-        [0, depth * 2],
         [-width, depth],
-    ], 'city-foundation', '#263545', '#9baab8', 0.65);
+        [0, depth * 2],
+        [width, depth],
+        [0, 0],
+    ], 'city-foundation', '#25394a', '#8498a8', 0.7);
 };
 // ---------------------------------------------------------
-// WINDOWS
+// WINDOW GEOMETRY
 // ---------------------------------------------------------
-const drawWindows = (group, topLeft, topRight, height, rows, columns, seed, brick = false) => {
-    const dx = topRight[0] - topLeft[0];
-    const dy = topRight[1] - topLeft[1];
-    const rowHeight = height / (rows + 0.35);
-    const windowHeight = Math.min(6, rowHeight * 0.52);
+const interpolate = (a, b, t, vertical) => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t + vertical,
+];
+const drawWindowFace = (group, topLeft, topRight, height, seed, columns, rows, mode) => {
+    const rowHeight = height / rows;
+    const faceDx = topRight[0] - topLeft[0];
+    const faceDy = topRight[1] - topLeft[1];
     for (let row = 0; row < rows; row++) {
         for (let col = 0; col < columns; col++) {
-            const start = 0.12 + col * (0.76 / columns);
-            const end = start + (0.76 / columns) * 0.65;
-            const vertical = rowHeight * (row + 0.55);
-            const p1 = [
-                topLeft[0] + dx * start,
-                topLeft[1] + dy * start + vertical,
-            ];
-            const p2 = [
-                topLeft[0] + dx * end,
-                topLeft[1] + dy * end + vertical,
-            ];
-            const p3 = [
-                p2[0],
-                p2[1] + windowHeight,
-            ];
-            const p4 = [
-                p1[0],
-                p1[1] + windowHeight,
-            ];
-            const lit = random(`${seed}-${row}-${col}`) <
-                LIT_WINDOW_PROBABILITY;
-            const fill = brick
-                ? (lit ? '#ffd18b' : '#351b20')
-                : (lit ? '#ffe8ad' : '#071a2c');
+            const cellStart = col / columns;
+            const cellEnd = (col + 1) / columns;
+            // Large modern glass panes use 95% of their
+            // available window cell.
+            const margin = mode === 'modern' ? 0.025 : 0.075;
+            const start = cellStart +
+                (cellEnd - cellStart) * margin;
+            const end = cellEnd -
+                (cellEnd - cellStart) * margin;
+            const topMargin = mode === 'modern' ? 0.025 : 0.10;
+            const bottomMargin = topMargin;
+            const topY = row * rowHeight;
+            const verticalTop = topY + rowHeight * topMargin;
+            const verticalBottom = (row + 1) * rowHeight -
+                rowHeight * bottomMargin;
+            const p1 = interpolate(topLeft, topRight, start, verticalTop);
+            const p2 = interpolate(topLeft, topRight, end, verticalTop);
+            const p3 = interpolate(topLeft, topRight, end, verticalBottom);
+            const p4 = interpolate(topLeft, topRight, start, verticalBottom);
+            const lit = random(`${seed}-${row}-${col}`) < LIT_PROBABILITY;
+            let fill;
+            if (mode === 'brick') {
+                fill = lit ? '#ffcf83' : '#351b23';
+            }
+            else if (mode === 'old') {
+                fill = lit ? '#ffe5a5' : '#102a3c';
+            }
+            else {
+                fill = lit ? '#fff0bd' : '#09283e';
+            }
             polygon(group, [p1, p2, p3, p4], lit
                 ? 'city-window city-window-lit'
-                : 'city-window city-window-dark', fill, '#020914', 0.35);
+                : 'city-window city-window-dark', fill, mode === 'modern' ? '#416d83' : '#020a13', mode === 'modern' ? 0.35 : 0.45);
         }
     }
+    // Old glass buildings: structural stripes are 5% of
+    // each window-cell width.
+    if (mode === 'old') {
+        const stripeWidth = faceDx / columns * 0.05;
+        for (let col = 0; col <= columns; col++) {
+            const t = col / columns;
+            const a = interpolate(topLeft, topRight, t, 0);
+            const b = [
+                a[0],
+                a[1] + height,
+            ];
+            line(group, a, b, '#020913', Math.max(0.45, stripeWidth * 0.15));
+        }
+        for (let row = 0; row <= rows; row++) {
+            const yy = row * rowHeight;
+            const a = [
+                topLeft[0],
+                topLeft[1] + yy,
+            ];
+            const b = [
+                topRight[0],
+                topRight[1] + yy,
+            ];
+            line(group, a, b, '#020913', Math.max(0.45, rowHeight * 0.05));
+        }
+    }
+    // Modern glass: subtle reflective highlights instead
+    // of thick black window frames.
+    if (mode === 'modern') {
+        for (let col = 0; col < columns; col++) {
+            const t = (col + 0.18) / columns;
+            const a = interpolate(topLeft, topRight, t, 0);
+            const b = [
+                a[0],
+                a[1] + height,
+            ];
+            line(group, a, b, '#79b6d0', 0.35);
+        }
+    }
+    void faceDx;
+    void faceDy;
 };
 // ---------------------------------------------------------
-// GLASS FAÇADE
+// FAÇADE BUILDER
 // ---------------------------------------------------------
-const drawGlassFacade = (group, width, depth, height, seed, columns = 3) => {
+const drawFacade = (group, width, depth, height, seed, mode) => {
     const A = [-width, depth - height];
     const B = [0, depth * 2 - height];
     const C = [width, depth - height];
     const D = [0, -height];
+    const leftColor = mode === 'brick'
+        ? '#78343c'
+        : mode === 'old'
+            ? '#17445b'
+            : '#164d6a';
+    const rightColor = mode === 'brick'
+        ? '#51232d'
+        : mode === 'old'
+            ? '#0c2c40'
+            : '#0b344e';
     polygon(group, [
         A,
         B,
         [B[0], B[1] + height],
         [A[0], A[1] + height],
-    ], 'city-wall city-wall-left', '#17435b');
+    ], 'city-wall city-wall-left', leftColor);
     polygon(group, [
         B,
         C,
         [C[0], C[1] + height],
         [B[0], B[1] + height],
-    ], 'city-wall city-wall-right', '#0b2c42');
-    const rows = Math.max(2, Math.floor(height / 10));
-    drawWindows(group, A, B, height, rows, columns, `${seed}-left`);
-    drawWindows(group, B, C, height, rows, columns, `${seed}-right`);
-    // Vertical structural columns.
-    for (let i = 0; i <= columns; i++) {
-        const t = i / columns;
-        drawLine(group, [
-            A[0] + (B[0] - A[0]) * t,
-            A[1] + (B[1] - A[1]) * t,
-        ], [
-            A[0] + (B[0] - A[0]) * t,
-            A[1] + (B[1] - A[1]) * t + height,
-        ], '#020b14', 1.05);
-        drawLine(group, [
-            B[0] + (C[0] - B[0]) * t,
-            B[1] + (C[1] - B[1]) * t,
-        ], [
-            B[0] + (C[0] - B[0]) * t,
-            B[1] + (C[1] - B[1]) * t + height,
-        ], '#020b14', 1.05);
-    }
-    // Horizontal floor bands.
-    for (let row = 0; row <= rows; row++) {
-        const yy = height * row / rows;
-        drawLine(group, [A[0], A[1] + yy], [B[0], B[1] + yy], '#020b14', 1.05);
-        drawLine(group, [B[0], B[1] + yy], [C[0], C[1] + yy], '#020b14', 1.05);
-    }
-    polygon(group, [D, C, B, A], 'city-roof city-glass-roof', '#34708c', '#a2d5e8', 0.8);
+    ], 'city-wall city-wall-right', rightColor);
+    const rows = Math.max(2, Math.floor(height / (mode === 'brick' ? 10 : 12)));
+    const columns = mode === 'brick' ? 2 : mode === 'old' ? 4 : 3;
+    drawWindowFace(group, A, B, height, `${seed}-left`, columns, rows, mode);
+    drawWindowFace(group, B, C, height, `${seed}-right`, columns, rows, mode);
+    // Roof is drawn last, but only once per complete
+    // building segment. Avoid drawing overlapping roofs.
+    polygon(group, [D, C, B, A], 'city-roof', mode === 'brick'
+        ? '#a34e50'
+        : mode === 'old'
+            ? '#285b74'
+            : '#3981a0', mode === 'modern' ? '#8fc7df' : '#07111d', 0.75);
 };
 // ---------------------------------------------------------
-// BRICK FAÇADE
+// BRICK TYPE 1: WAREHOUSE
 // ---------------------------------------------------------
-const drawBrickFacade = (group, width, depth, height, seed) => {
-    const A = [-width, depth - height];
-    const B = [0, depth * 2 - height];
-    const C = [width, depth - height];
-    const D = [0, -height];
-    polygon(group, [
-        A,
-        B,
-        [B[0], B[1] + height],
-        [A[0], A[1] + height],
-    ], 'city-wall city-brick-left', '#79333a');
-    polygon(group, [
-        B,
-        C,
-        [C[0], C[1] + height],
-        [B[0], B[1] + height],
-    ], 'city-wall city-brick-right', '#54232d');
-    const rows = Math.max(2, Math.floor(height / 11));
-    drawWindows(group, A, B, height, rows, 2, `${seed}-brick-left`, true);
-    drawWindows(group, B, C, height, rows, 2, `${seed}-brick-right`, true);
-    // Decorative masonry courses.
-    for (let row = 0; row <= rows; row++) {
-        const yy = height * row / rows;
-        drawLine(group, [A[0], A[1] + yy], [B[0], B[1] + yy], '#a85a58', 0.45);
-        drawLine(group, [B[0], B[1] + yy], [C[0], C[1] + yy], '#77323a', 0.45);
-    }
-    polygon(group, [D, C, B, A], 'city-roof city-brick-roof', '#a24c4e');
-    drawLine(group, A, B, '#c16d60', 1.5);
-    drawLine(group, B, C, '#894044', 1.5);
-};
-// ---------------------------------------------------------
-// LANDMARK 1: NEEDLE TOWER
-// ---------------------------------------------------------
-const addNeedleTower = (group, width, depth, height, seed) => {
-    drawGlassFacade(group, width, depth, height, seed, 3);
-    // Compact lightning conductor.
-    const conductorHeight = Math.max(4, Math.min(11, height * 0.065));
-    drawLine(group, [0, -height], [0, -height - conductorHeight], '#d7f2ff', 1.1);
-    drawLine(group, [-2.5, -height - conductorHeight * 0.72], [2.5, -height - conductorHeight * 0.72], '#d7f2ff', 0.8);
-    group.append('circle')
-        .attr('cx', 0)
-        .attr('cy', -height - conductorHeight)
-        .attr('r', 1.5)
-        .attr('fill', '#fff1b5');
-};
-// ---------------------------------------------------------
-// LANDMARK 2: ART DECO TOWER
-// ---------------------------------------------------------
-const addArtDecoTower = (group, width, depth, height, seed) => {
-    const sections = 4;
-    for (let i = 0; i < sections; i++) {
-        const ratio = 1 - i * 0.16;
-        const section = group.append('g')
-            .attr('transform', `translate(0,${util.toFixed(-height * i / sections)})`);
-        drawGlassFacade(section, width * ratio, depth * ratio, height / sections + 1, `${seed}-${i}`, 3);
-    }
-    polygon(group, [
-        [-width * 0.55, -height],
-        [0, -height - 12],
-        [width * 0.55, -height],
-        [0, -height + 4],
-    ], 'city-art-deco-crown', '#b28a4b', '#e9c57a', 1);
-    const crownAntenna = Math.min(8, height * 0.045);
-    drawLine(group, [0, -height - 12], [0, -height - 12 - crownAntenna], '#e8cf92', 1);
-};
-// ---------------------------------------------------------
-// LANDMARK 3: TAPERED TOWER
-// ---------------------------------------------------------
-const addTaperedTower = (group, width, depth, height, seed) => {
-    const levels = 5;
-    for (let i = 0; i < levels; i++) {
-        const ratio = 1 - i * 0.105;
-        const section = group.append('g')
-            .attr('transform', `translate(0,${util.toFixed(-height * i / levels)})`);
-        drawGlassFacade(section, width * ratio, depth * ratio, height / levels + 1, `${seed}-${i}`, 3);
-    }
-    drawLine(group, [0, -height], [0, -height - Math.min(8, height * 0.05)], '#d9f4ff', 1);
-};
-// ---------------------------------------------------------
-// MODERN 1: GRID TOWER
-// ---------------------------------------------------------
-const addGridTower = (group, width, depth, height, seed) => {
-    drawGlassFacade(group, width, depth, height, seed, 4);
-};
-// ---------------------------------------------------------
-// MODERN 2: TWIN TOWER
-// ---------------------------------------------------------
-const addTwinTower = (group, width, depth, height, seed) => {
-    const left = group.append('g');
-    drawGlassFacade(left, width * 0.42, depth * 0.42, height, `${seed}-left`, 3);
-    const right = group.append('g')
-        .attr('transform', `translate(${util.toFixed(width * 0.72)},${util.toFixed(depth * 0.2)})`);
-    drawGlassFacade(right, width * 0.42, depth * 0.42, height * 0.83, `${seed}-right`, 3);
-    // Small skybridge.
-    polygon(group, [
-        [-width * 0.2, -height * 0.52],
-        [width * 1.05, depth * 0.2 - height * 0.52],
-        [width * 1.05, depth * 0.2 - height * 0.52 + 3],
-        [-width * 0.2, -height * 0.52 + 3],
-    ], 'city-skybridge', '#52809a', '#b3d8e8', 0.6);
-};
-// ---------------------------------------------------------
-// MODERN 3: CANTILEVER TOWER
-// ---------------------------------------------------------
-const addCantileverTower = (group, width, depth, height, seed) => {
-    drawGlassFacade(group, width * 0.7, depth * 0.7, height * 0.48, `${seed}-base`, 3);
-    const upper = group.append('g')
-        .attr('transform', `translate(${util.toFixed(width * 0.25)},${util.toFixed(-height * 0.48)})`);
-    drawGlassFacade(upper, width * 0.75, depth * 0.75, height * 0.52, `${seed}-upper`, 3);
-};
-// ---------------------------------------------------------
-// HISTORIC 1: BRICK WAREHOUSE
-// ---------------------------------------------------------
-const addBrickWarehouse = (group, width, depth, height, seed) => {
-    drawBrickFacade(group, width, depth, height * 0.72, seed);
-    // Compact rooftop water tank.
+const addWarehouse = (group, width, depth, height, seed) => {
+    drawFacade(group, width, depth, height, seed, 'brick');
     const tank = group.append('g')
-        .attr('transform', `translate(${util.toFixed(width * 0.2)},${util.toFixed(-height * 0.72 - 3)})`);
-    const tankWidth = width * 0.16;
-    const tankDepth = depth * 0.16;
-    const tankHeight = Math.min(5, height * 0.035);
+        .attr('transform', `translate(${util.toFixed(width * 0.25)},${util.toFixed(-height - 2)})`);
+    const tankWidth = width * 0.15;
+    const tankDepth = depth * 0.15;
     polygon(tank, [
         [-tankWidth, tankDepth],
         [0, tankDepth * 2],
         [tankWidth, tankDepth],
         [0, 0],
-    ], 'city-water-tank', '#8a5545', '#d29b77', 0.8);
-    drawLine(tank, [0, 0], [0, -tankHeight], '#b88969', 1);
+    ], 'city-water-tank', '#805449', '#c28b6b', 0.55);
 };
 // ---------------------------------------------------------
-// HISTORIC 2: STEPPED BRICK BUILDING
+// BRICK TYPE 2: STEPPED BUILDING
 // ---------------------------------------------------------
-const addSteppedBrick = (group, width, depth, height, seed) => {
-    const sections = 3;
-    for (let i = 0; i < sections; i++) {
-        const ratio = 1 - i * 0.18;
-        const section = group.append('g')
-            .attr('transform', `translate(0,${util.toFixed(-height * i / sections)})`);
-        drawBrickFacade(section, width * ratio, depth * ratio, height / sections + 1, `${seed}-${i}`);
+const addStepped = (group, width, depth, height, seed) => {
+    const levels = 3;
+    for (let i = 0; i < levels; i++) {
+        const ratio = 1 - i * 0.20;
+        const segmentHeight = height / levels;
+        const segment = group.append('g')
+            .attr('transform', `translate(0,${util.toFixed(-i * segmentHeight)})`);
+        drawFacade(segment, width * ratio, depth * ratio, segmentHeight + 0.2, `${seed}-${i}`, 'brick');
     }
 };
 // ---------------------------------------------------------
-// HISTORIC 3: MANSARD BUILDING
+// BRICK TYPE 3: MANSARD
 // ---------------------------------------------------------
 const addMansard = (group, width, depth, height, seed) => {
-    drawBrickFacade(group, width, depth, height * 0.72, seed);
-    const roofHeight = height * 0.25;
+    const wallHeight = height * 0.78;
+    drawFacade(group, width, depth, wallHeight, seed, 'brick');
+    const roofHeight = height * 0.22;
+    const topY = -wallHeight;
     polygon(group, [
-        [-width, depth - height * 0.72],
-        [0, depth * 2 - height * 0.72],
-        [0, depth * 2 - height * 0.72 + roofHeight],
-        [-width, depth - height * 0.72 + roofHeight],
-    ], 'city-mansard', '#47222a', '#b76c5e', 0.8);
+        [-width, depth + topY],
+        [0, depth * 2 + topY],
+        [0, depth * 2 + topY + roofHeight],
+        [-width, depth + topY + roofHeight],
+    ], 'city-mansard', '#49232b', '#b66b60', 0.65);
     polygon(group, [
-        [0, depth * 2 - height * 0.72],
-        [width, depth - height * 0.72],
-        [width, depth - height * 0.72 + roofHeight],
-        [0, depth * 2 - height * 0.72 + roofHeight],
-    ], 'city-mansard', '#622b32', '#9c514b', 0.8);
+        [0, depth * 2 + topY],
+        [width, depth + topY],
+        [width, depth + topY + roofHeight],
+        [0, depth * 2 + topY + roofHeight],
+    ], 'city-mansard', '#612b34', '#9c514b', 0.65);
 };
 // ---------------------------------------------------------
-// BUILDING DISPATCHER
+// OLD GLASS TYPE 1: REGULAR GRID
+// ---------------------------------------------------------
+const addGridTower = (group, width, depth, height, seed) => {
+    drawFacade(group, width, depth, height, seed, 'old');
+};
+// ---------------------------------------------------------
+// OLD GLASS TYPE 2: SETBACK TOWER
+// ---------------------------------------------------------
+const addSetbackTower = (group, width, depth, height, seed) => {
+    const levels = 3;
+    for (let i = 0; i < levels; i++) {
+        const ratio = 1 - i * 0.17;
+        const segmentHeight = height / levels;
+        const segment = group.append('g')
+            .attr('transform', `translate(0,${util.toFixed(-i * segmentHeight)})`);
+        drawFacade(segment, width * ratio, depth * ratio, segmentHeight + 0.2, `${seed}-${i}`, 'old');
+    }
+};
+// ---------------------------------------------------------
+// OLD GLASS TYPE 3: TWIN TOWERS
+// ---------------------------------------------------------
+const addTwinTower = (group, width, depth, height, seed) => {
+    const towerWidth = width * 0.40;
+    const towerDepth = depth * 0.40;
+    const left = group.append('g');
+    drawFacade(left, towerWidth, towerDepth, height, `${seed}-left`, 'old');
+    const right = group.append('g')
+        .attr('transform', `translate(${util.toFixed(width * 0.95)},${util.toFixed(depth * 0.2)})`);
+    drawFacade(right, towerWidth, towerDepth, height * 0.82, `${seed}-right`, 'old');
+    const bridgeY = -height * 0.48;
+    polygon(group, [
+        [-width * 0.35, bridgeY],
+        [width * 1.25, depth * 0.2 + bridgeY],
+        [width * 1.25, depth * 0.2 + bridgeY + 3],
+        [-width * 0.35, bridgeY + 3],
+    ], 'city-skybridge', '#376a83', '#a8d9ed', 0.5);
+};
+// ---------------------------------------------------------
+// MODERN GLASS TYPE 1: NEEDLE TOWER
+// ---------------------------------------------------------
+const addNeedleTower = (group, width, depth, height, seed) => {
+    drawFacade(group, width, depth, height, seed, 'modern');
+    // Very small lightning conductor.
+    const antennaHeight = Math.min(8, Math.max(3, height * 0.04));
+    line(group, [0, -height], [0, -height - antennaHeight], '#b9eaff', 0.8);
+    group.append('circle')
+        .attr('cx', 0)
+        .attr('cy', -height - antennaHeight)
+        .attr('r', 1.1)
+        .attr('fill', '#fff0b7');
+};
+// ---------------------------------------------------------
+// MODERN GLASS TYPE 2: TAPERED TOWER
+// ---------------------------------------------------------
+const addTaperedTower = (group, width, depth, height, seed) => {
+    const levels = 4;
+    for (let i = 0; i < levels; i++) {
+        const ratio = 1 - i * 0.12;
+        const segmentHeight = height / levels;
+        const segment = group.append('g')
+            .attr('transform', `translate(0,${util.toFixed(-i * segmentHeight)})`);
+        drawFacade(segment, width * ratio, depth * ratio, segmentHeight + 0.2, `${seed}-${i}`, 'modern');
+    }
+    line(group, [0, -height], [0, -height - Math.min(6, height * 0.035)], '#c9edff', 0.8);
+};
+// ---------------------------------------------------------
+// MODERN GLASS TYPE 3: CANTILEVER
+// ---------------------------------------------------------
+const addCantilever = (group, width, depth, height, seed) => {
+    const baseHeight = height * 0.48;
+    drawFacade(group, width * 0.78, depth * 0.78, baseHeight, `${seed}-base`, 'modern');
+    const upper = group.append('g')
+        .attr('transform', `translate(${util.toFixed(width * 0.18)},${util.toFixed(-baseHeight)})`);
+    drawFacade(upper, width * 0.88, depth * 0.88, height - baseHeight, `${seed}-upper`, 'modern');
+};
+// ---------------------------------------------------------
+// ARCHITECTURE DISPATCHER
 // ---------------------------------------------------------
 const renderBuilding = (group, style, width, depth, height, seed) => {
     switch (style) {
-        case 'needle':
-            addNeedleTower(group, width, depth, height, seed);
+        case 'warehouse':
+            addWarehouse(group, width, depth, height, seed);
             break;
-        case 'art-deco':
-            addArtDecoTower(group, width, depth, height, seed);
+        case 'stepped':
+            addStepped(group, width, depth, height, seed);
             break;
-        case 'tapered':
-            addTaperedTower(group, width, depth, height, seed);
+        case 'mansard':
+            addMansard(group, width, depth, height, seed);
             break;
         case 'grid':
             addGridTower(group, width, depth, height, seed);
             break;
+        case 'setback':
+            addSetbackTower(group, width, depth, height, seed);
+            break;
         case 'twin':
             addTwinTower(group, width, depth, height, seed);
             break;
+        case 'needle':
+            addNeedleTower(group, width, depth, height, seed);
+            break;
+        case 'tapered':
+            addTaperedTower(group, width, depth, height, seed);
+            break;
         case 'cantilever':
-            addCantileverTower(group, width, depth, height, seed);
-            break;
-        case 'warehouse':
-            addBrickWarehouse(group, width, depth, height, seed);
-            break;
-        case 'stepped':
-            addSteppedBrick(group, width, depth, height, seed);
-            break;
-        case 'mansard':
-            addMansard(group, width, depth, height, seed);
+            addCantilever(group, width, depth, height, seed);
             break;
     }
 };
@@ -813,63 +804,65 @@ const createCityContrib = (svg, userInfo, x, y, width, height, settings, isForce
     if (calendar.length === 0)
         return;
     const maximum = Math.max(0, ...calendar.map((day) => day.contributionCount));
+    if (maximum <= 0)
+        return;
     const firstDate = calendar[0].date;
     const sundayOfFirstWeek = toEpochDays(firstDate) - firstDate.getUTCDay();
     const weekcount = Math.ceil((calendar.length + firstDate.getUTCDay()) / 7);
     const dx = width / 64;
-    const dy = dx * Math.tan(ANGLE * ((2 * Math.PI) / 360));
-    // Ground tile dimensions.
+    const dy = dx * Math.tan(ANGLE * (2 * Math.PI / 360));
     const tileWidth = dx * 0.92;
     const tileDepth = dy * 0.92;
-    // Buildings now occupy most of their ground plots.
-    const buildingWidth = tileWidth * 0.82;
-    const buildingDepth = tileDepth * 0.82;
+    // Occupy 90% of each plot while leaving a small
+    // visible boundary between neighbouring buildings.
+    const buildingWidth = tileWidth * 0.90;
+    const buildingDepth = tileDepth * 0.90;
     const offsetX = x + dx * 7;
     const offsetY = y + height - (weekcount + 7) * dy;
     const city = svg.append('g')
         .attr('class', 'contribution-city');
-    // Draw every ground tile first.
-    calendar.forEach((day) => {
+    const positions = calendar.map((day) => {
         const week = Math.floor((toEpochDays(day.date) -
             sundayOfFirstWeek) / 7);
         const dayOfWeek = day.date.getUTCDay();
-        const baseX = offsetX + (week - dayOfWeek) * dx;
-        const baseY = offsetY + (week + dayOfWeek) * dy;
-        const tile = city.append('g')
-            .attr('transform', `translate(${util.toFixed(baseX)},${util.toFixed(baseY)})`);
-        drawGroundTile(tile, tileWidth, tileDepth, util.toIsoDate(day.date));
+        return {
+            x: offsetX + (week - dayOfWeek) * dx,
+            y: offsetY + (week + dayOfWeek) * dy,
+        };
     });
-    // Then render the buildings, anchored at ground level.
+    // Pass 1: all ground tiles.
     calendar.forEach((day, index) => {
-        if (day.contributionCount <= 0 || maximum <= 0) {
+        const position = positions[index];
+        const tile = city.append('g')
+            .attr('transform', `translate(${util.toFixed(position.x)},${util.toFixed(position.y)})`);
+        drawGroundTile(tile, tileWidth, tileDepth);
+    });
+    // Pass 2: buildings, in calendar order.
+    calendar.forEach((day, index) => {
+        if (day.contributionCount <= 0)
             return;
-        }
-        const week = Math.floor((toEpochDays(day.date) -
-            sundayOfFirstWeek) / 7);
-        const dayOfWeek = day.date.getUTCDay();
-        const baseX = offsetX + (week - dayOfWeek) * dx;
-        const baseY = offsetY + (week + dayOfWeek) * dy;
-        const percentage = Math.max(0, Math.min(100, day.contributionCount / maximum * 100));
-        const category = getCategory(percentage);
-        const buildingHeight = getBuildingHeight(percentage);
+        const percentage = Math.min(100, Math.max(0, day.contributionCount / maximum * 100));
+        const category = categoryFor(percentage);
+        const style = styleFor(day.date, category);
+        const buildingHeight = heightFor(percentage);
+        const position = positions[index];
         const seed = util.toIsoDate(day.date);
-        const styleIndex = Math.floor(random(`${seed}-architecture`) * STYLES.length);
-        const style = STYLES[styleIndex];
         const building = city.append('g')
             .attr('class', `city-day city-category-${category} city-style-${style}`)
             .attr('data-contribution-percent', util.toFixed(percentage))
-            .attr('transform', `translate(${util.toFixed(baseX)},${util.toFixed(baseY)})`);
-        // Foundation and building share the same ground origin.
+            .attr('transform', `translate(${util.toFixed(position.x)},${util.toFixed(position.y)})`);
         drawFoundation(building, buildingWidth, buildingDepth);
-        const structure = building.append('g');
+        // A single structure group keeps all architectural
+        // parts attached to the same ground origin.
+        const structure = building.append('g')
+            .attr('class', 'city-structure');
         renderBuilding(structure, style, buildingWidth, buildingDepth, buildingHeight, seed);
         if (settings.growingAnimation || isForcedAnimation) {
-            structure.append('animateTransform')
-                .attr('attributeName', 'transform')
-                .attr('type', 'translate')
-                .attr('values', '0 0; 0 0')
-                .attr('dur', '3s')
-                .attr('repeatCount', '1')
+            structure.append('animate')
+                .attr('attributeName', 'opacity')
+                .attr('from', '0.2')
+                .attr('to', '1')
+                .attr('dur', '0.8s')
                 .attr('fill', 'freeze');
         }
     });
@@ -922,15 +915,28 @@ const createColors = (settings) => {
         settings.type === 'bitmap') {
         cssColors.push(`.fill-strong { fill: ${settings.strongColor}; }`);
     }
-    cssColors.push(`.fill-weak { fill: ${settings.weakColor}; }`, `.stroke-weak { stroke: ${settings.weakColor}; }`);
-    cssColors.push('.radar {', 'stroke-width: 4px;', `stroke: ${settings.radarColor};`, `fill: ${settings.radarColor};`, 'fill-opacity: 0.5;', '}');
-    // ---------------------------------------------------------
-    // New York Night Skyline styling
-    // ---------------------------------------------------------
-    cssColors.push('.contribution-city {', 'shape-rendering: geometricPrecision;', 'isolation: isolate;', '}', '.city-building {', 'stroke-linejoin: round;', '}', '.city-wall {', 'stroke-width: 0.8px;', 'stroke-linejoin: round;', '}', '.city-wall-left {', 'stroke: #071522;', '}', '.city-wall-right {', 'stroke: #020914;', '}', '.city-roof {', 'stroke: #020914;', 'stroke-width: 1px;', '}', '.city-window {', 'stroke: #020914;', 'stroke-width: 0.45px;', '}', '.city-window-lit {', 'opacity: 1;', '}', '.city-window-dark {', 'opacity: 0.95;', '}', '.city-empty-lot {', 'fill: #101c2a;', 'stroke: #344253;', 'stroke-width: 0.5px;', '}', '.city-building-glass .city-roof {', 'fill: #24516b;', '}', '.city-building-brick .city-roof {', 'fill: #963d40;', '}', '.city-building-tower .city-roof {', 'fill: #39708e;', 'stroke: #b8eaff;', '}', '.city-building-tower circle {', 'filter: drop-shadow(0 0 5px #fff0a0);', '}', '.city-building-tower line {', 'stroke-linecap: round;', '}');
-    // ---------------------------------------------------------
-    // Normal contribution colours
-    // ---------------------------------------------------------
+    cssColors.push(`.fill-weak { fill: ${settings.weakColor}; }`, `.stroke-weak { stroke: ${settings.weakColor}; }`, '.radar {', 'stroke-width: 4px;', `stroke: ${settings.radarColor};`, `fill: ${settings.radarColor};`, 'fill-opacity: 0.5;', '}');
+    // -----------------------------------------------------
+    // CITY BASE
+    // -----------------------------------------------------
+    cssColors.push('.contribution-city {', 'shape-rendering: geometricPrecision;', 'isolation: isolate;', '}', '.city-day {', 'stroke-linejoin: round;', 'stroke-linecap: round;', '}', '.city-structure {', 'transform-box: fill-box;', 'transform-origin: center bottom;', '}', '.city-ground-tile {', 'stroke: #53677a;', 'stroke-width: 0.65px;', '}', '.city-foundation {', 'stroke: #91a5b6;', 'stroke-width: 0.7px;', '}', 
+    // -------------------------------------------------
+    // NIGHT GLASS
+    // -------------------------------------------------
+    '.city-wall-left {', 'fill: #17445b;', 'stroke: #071522;', 'stroke-width: 0.65px;', '}', '.city-wall-right {', 'fill: #0b2c40;', 'stroke: #030e19;', 'stroke-width: 0.65px;', '}', '.city-window {', 'stroke-linejoin: round;', '}', '.city-window-lit {', 'filter: brightness(1.08);', '}', '.city-window-dark {', 'opacity: 0.96;', '}', '.city-roof {', 'stroke-width: 0.75px;', 'stroke-linejoin: round;', '}', '.city-glass-roof {', 'fill: #3981a0;', 'stroke: #a5d8ec;', '}', 
+    // Reflective blue glass.
+    '.city-category-old-glass .city-wall-left {', 'fill: #17445b;', '}', '.city-category-old-glass .city-wall-right {', 'fill: #0b2c40;', '}', '.city-category-modern-glass .city-wall-left {', 'fill: #164d6a;', '}', '.city-category-modern-glass .city-wall-right {', 'fill: #0b344e;', '}', '.city-category-modern-glass .city-window-lit {', 'filter: brightness(1.18);', '}', 
+    // -------------------------------------------------
+    // HISTORIC RED BRICK
+    // -------------------------------------------------
+    '.city-brick-left {', 'fill: #78343c;', 'stroke: #26151c;', '}', '.city-brick-right {', 'fill: #51232d;', 'stroke: #1b1017;', '}', '.city-brick-roof {', 'fill: #a34e50;', 'stroke: #351b23;', '}', '.city-category-brick .city-wall-left {', 'fill: #78343c;', '}', '.city-category-brick .city-wall-right {', 'fill: #51232d;', '}', '.city-category-brick .city-window-lit {', 'fill: #ffcf83;', '}', '.city-category-brick .city-window-dark {', 'fill: #351b23;', '}', '.city-mansard {', 'stroke: #c17a67;', 'stroke-width: 0.65px;', '}', '.city-water-tank {', 'stroke: #d29b77;', 'stroke-width: 0.65px;', '}', 
+    // -------------------------------------------------
+    // ARCHITECTURAL DETAILS
+    // -------------------------------------------------
+    '.city-skybridge {', 'stroke: #a8d9ed;', 'stroke-width: 0.5px;', '}', '.city-art-deco-crown {', 'fill: #b28a4b;', 'stroke: #e9c57a;', 'stroke-width: 0.8px;', '}', '.city-day:hover {', 'filter: brightness(1.08);', '}');
+    // -----------------------------------------------------
+    // NORMAL CONTRIBUTION COLOURS
+    // -----------------------------------------------------
     if (settings.type === 'normal') {
         settings.contribColors.forEach((color, i) => {
             const topColor = d3
@@ -948,9 +954,9 @@ const createColors = (settings) => {
             cssColors.push(`.cont-top-${i} { fill: ${topColor}; }`, `.cont-left-${i} { fill: ${leftColor}; }`, `.cont-right-${i} { fill: ${rightColor}; }`);
         });
     }
-    // ---------------------------------------------------------
-    // Seasonal contribution colours
-    // ---------------------------------------------------------
+    // -----------------------------------------------------
+    // SEASONAL CONTRIBUTION COLOURS
+    // -----------------------------------------------------
     if (settings.type === 'season') {
         let n = 0;
         const interpolator1 = d3.interpolate(settings.contribColors1, settings.contribColors2);
@@ -989,9 +995,9 @@ const createColors = (settings) => {
             });
         });
     }
-    // ---------------------------------------------------------
-    // Bitmap contribution colours
-    // ---------------------------------------------------------
+    // -----------------------------------------------------
+    // BITMAP CONTRIBUTION COLOURS
+    // -----------------------------------------------------
     if (settings.type === 'bitmap') {
         settings.contribPatterns.forEach((pattern, i) => {
             const topBack = pattern.top.backgroundColor;
@@ -1011,9 +1017,9 @@ const createColors = (settings) => {
             cssColors.push(`.cont-top-bg-${i} { fill: ${topBack}; }`, `.cont-top-fg-${i} { fill: ${topFore}; }`, `.cont-right-bg-${i} { fill: ${rightBack}; }`, `.cont-right-fg-${i} { fill: ${rightFore}; }`, `.cont-left-bg-${i} { fill: ${leftBack}; }`, `.cont-left-fg-${i} { fill: ${leftFore}; }`);
         });
     }
-    // ---------------------------------------------------------
-    // Rainbow contribution colours
-    // ---------------------------------------------------------
+    // -----------------------------------------------------
+    // RAINBOW CONTRIBUTION COLOURS
+    // -----------------------------------------------------
     if (settings.type === 'rainbow') {
         const hues = [0, 60, 120, 180, 240, 300, 360];
         const darkerList = [
@@ -1028,7 +1034,7 @@ const createColors = (settings) => {
                 cssColors.push(`.${className}{animation:${className} ${settings.duration} linear infinite;}`);
                 const stops = hues
                     .map((hue, i) => {
-                    const pct = ((i / (hues.length - 1)) * 100).toFixed(2);
+                    const pct = (i / (hues.length - 1) * 100).toFixed(2);
                     const fill = d3
                         .rgb(`hsl(${hue},${settings.saturation},${lightness})`)
                         .darker(darker)
@@ -1044,9 +1050,7 @@ const createColors = (settings) => {
 };
 const createCssColors = (settings) => {
     const cssColors = [];
-    // Light mode.
     cssColors.push(createColors(settings));
-    // Dark mode.
     if ('darkMode' in settings && settings.darkMode) {
         cssColors.push('@media (prefers-color-scheme: dark) {', createColors(settings.darkMode), '}');
     }

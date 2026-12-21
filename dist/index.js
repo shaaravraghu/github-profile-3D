@@ -1120,8 +1120,9 @@ const createCityContrib = (svg, userInfo, x, y, width, height, settings, isForce
         .slice()
         .sort((a, b) => a.y - b.y || a.x - b.x);
     orderedPlots.forEach((plot) => {
+        const paletteIndex = Math.floor(random(`${plot.seed}-palette`) * 8);
         const building = city.append('g')
-            .attr('class', `city-day city-category-${plot.category} city-style-${plot.style}`)
+            .attr('class', `city-day city-category-${plot.category} city-style-${plot.style} city-palette-${paletteIndex}`)
             .attr('data-contribution-ratio', util.toFixed(plot.ratio * 100))
             .attr('transform', `translate(${util.toFixed(plot.x)},${util.toFixed(plot.y)})`);
         // A foundation shares the exact ground origin.

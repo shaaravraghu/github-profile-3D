@@ -1,3 +1,4 @@
+
 import * as d3 from 'd3';
 import * as type from './type';
 
@@ -16,32 +17,106 @@ const createColors = (settings: type.Settings): string => {
     );
 
     if (
-        settings.type == 'normal' ||
-        settings.type == 'season' ||
-        settings.type == 'rainbow' ||
-        settings.type == 'bitmap'
+        settings.type === 'normal' ||
+        settings.type === 'season' ||
+        settings.type === 'rainbow' ||
+        settings.type === 'bitmap'
     ) {
-        cssColors.push(`.fill-strong { fill: ${settings.strongColor}; }`);
+        cssColors.push(
+            `.fill-strong { fill: ${settings.strongColor}; }`,
+        );
     }
 
     cssColors.push(
         `.fill-weak { fill: ${settings.weakColor}; }`,
         `.stroke-weak { stroke: ${settings.weakColor}; }`,
     );
+
     cssColors.push(
         '.radar {',
         'stroke-width: 4px;',
         `stroke: ${settings.radarColor};`,
         `fill: ${settings.radarColor};`,
-        `fill-opacity: 0.5;`,
+        'fill-opacity: 0.5;',
         '}',
     );
 
-    if (settings.type == 'normal') {
+    // ---------------------------------------------------------
+    // New York Contribution City styling
+    // ---------------------------------------------------------
+
+    cssColors.push(
+        '.contribution-city {',
+        'shape-rendering: geometricPrecision;',
+        'isolation: isolate;',
+        '}',
+
+        '.city-day {',
+        'stroke-linejoin: round;',
+        'stroke-linecap: round;',
+        '}',
+
+        '.city-wall {',
+        'stroke-width: 0.45px;',
+        'stroke-linejoin: round;',
+        '}',
+
+        '.city-wall-left {',
+        'stroke: rgba(15, 25, 20, 0.25);',
+        '}',
+
+        '.city-wall-right {',
+        'stroke: rgba(15, 25, 20, 0.32);',
+        '}',
+
+        '.city-roof {',
+        'stroke-width: 0.7px;',
+        'stroke-linejoin: round;',
+        '}',
+
+        '.city-rooftop {',
+        'stroke-width: 0.6px;',
+        '}',
+
+        '.city-rooftop-wall {',
+        'stroke-width: 0.4px;',
+        '}',
+
+        '.city-window {',
+        'stroke-width: 0.25px;',
+        'stroke-linejoin: round;',
+        '}',
+
+        '.city-empty-lot {',
+        'stroke-width: 0.45px;',
+        '}',
+
+        '.city-day:hover {',
+        'filter: brightness(1.08);',
+        '}',
+    );
+
+    // ---------------------------------------------------------
+    // Normal contribution colours
+    // ---------------------------------------------------------
+
+    if (settings.type === 'normal') {
         settings.contribColors.forEach((color, i) => {
-            const topColor = d3.rgb(color).darker(DARKER_TOP).toString();
-            const leftColor = d3.rgb(color).darker(DARKER_LEFT).toString();
-            const rightColor = d3.rgb(color).darker(DARKER_RIGHT).toString();
+            const topColor = d3
+                .rgb(color)
+                .darker(DARKER_TOP)
+                .toString();
+
+            const leftColor = d3
+                .rgb(color)
+                .darker(DARKER_LEFT)
+                .toString();
+
+            const rightColor = d3
+                .rgb(color)
+                .darker(DARKER_RIGHT)
+                .toString();
+
             cssColors.push(
                 `.cont-top-${i} { fill: ${topColor}; }`,
                 `.cont-left-${i} { fill: ${leftColor}; }`,
@@ -50,74 +125,99 @@ const createColors = (settings: type.Settings): string => {
         });
     }
 
-    if (settings.type == 'season') {
+    // ---------------------------------------------------------
+    // Seasonal contribution colours
+    // ---------------------------------------------------------
+
+    if (settings.type === 'season') {
         let n = 0;
+
         const interpolator1 = d3.interpolate(
             settings.contribColors1,
             settings.contribColors2,
         );
+
         const interpolator2 = d3.interpolate(
             settings.contribColors2,
             settings.contribColors3,
         );
+
         const interpolator3 = d3.interpolate(
             settings.contribColors3,
             settings.contribColors4,
         );
+
         const interpolator4 = d3.interpolate(
             settings.contribColors4,
             settings.contribColors1,
         );
-        [interpolator2, interpolator3, interpolator4, interpolator1].forEach(
-            (interpolator) => {
-                [
-                    interpolator(0.2),
-                    interpolator(0.4),
-                    interpolator(0.6),
-                    interpolator(0.8),
-                    interpolator(1),
-                ].forEach((colors) => {
-                    colors.forEach((color, i) => {
-                        const topColor = d3
-                            .rgb(color)
-                            .darker(DARKER_TOP)
-                            .toString();
-                        const leftColor = d3
-                            .rgb(color)
-                            .darker(DARKER_LEFT)
-                            .toString();
-                        const rightColor = d3
-                            .rgb(color)
-                            .darker(DARKER_RIGHT)
-                            .toString();
-                        cssColors.push(
-                            `.cont-top-p${n}-${i} { fill: ${topColor}; }`,
-                            `.cont-left-p${n}-${i} { fill: ${leftColor}; }`,
-                            `.cont-right-p${n}-${i} { fill: ${rightColor}; }`,
-                        );
-                    });
-                    n++;
+
+        [
+            interpolator2,
+            interpolator3,
+            interpolator4,
+            interpolator1,
+        ].forEach((interpolator) => {
+            [
+                interpolator(0.2),
+                interpolator(0.4),
+                interpolator(0.6),
+                interpolator(0.8),
+                interpolator(1),
+            ].forEach((colors) => {
+                colors.forEach((color, i) => {
+                    const topColor = d3
+                        .rgb(color)
+                        .darker(DARKER_TOP)
+                        .toString();
+
+                    const leftColor = d3
+                        .rgb(color)
+                        .darker(DARKER_LEFT)
+                        .toString();
+
+                    const rightColor = d3
+                        .rgb(color)
+                        .darker(DARKER_RIGHT)
+                        .toString();
+
+                    cssColors.push(
+                        `.cont-top-p${n}-${i} { fill: ${topColor}; }`,
+                        `.cont-left-p${n}-${i} { fill: ${leftColor}; }`,
+                        `.cont-right-p${n}-${i} { fill: ${rightColor}; }`,
+                    );
                 });
-            },
-        );
+
+                n++;
+            });
+        });
     }
 
-    if (settings.type == 'bitmap') {
+    // ---------------------------------------------------------
+    // Bitmap contribution colours
+    // ---------------------------------------------------------
+
+    if (settings.type === 'bitmap') {
         settings.contribPatterns.forEach((pattern, i) => {
             const topBack = pattern.top.backgroundColor;
             const topFore = pattern.top.foregroundColor;
+
             const rightBack = pattern.right.backgroundColor
                 ? pattern.right.backgroundColor
                 : d3.rgb(topBack).darker(DARKER_RIGHT).toString();
+
             const rightFore = pattern.right.foregroundColor
                 ? pattern.right.foregroundColor
                 : d3.rgb(topFore).darker(DARKER_RIGHT).toString();
+
             const leftBack = pattern.left.backgroundColor
                 ? pattern.left.backgroundColor
                 : d3.rgb(topBack).darker(DARKER_LEFT).toString();
+
             const leftFore = pattern.left.foregroundColor
                 ? pattern.left.foregroundColor
                 : d3.rgb(topFore).darker(DARKER_LEFT).toString();
+
             cssColors.push(
                 `.cont-top-bg-${i} { fill: ${topBack}; }`,
                 `.cont-top-fg-${i} { fill: ${topFore}; }`,
@@ -129,34 +229,53 @@ const createColors = (settings: type.Settings): string => {
         });
     }
 
-    if (settings.type == 'rainbow') {
+    // ---------------------------------------------------------
+    // Rainbow contribution colours
+    // ---------------------------------------------------------
+
+    if (settings.type === 'rainbow') {
         const hues = [0, 60, 120, 180, 240, 300, 360];
+
         const darkerList: ReadonlyArray<[string, number]> = [
             ['top', DARKER_TOP],
             ['left', DARKER_LEFT],
             ['right', DARKER_RIGHT],
         ];
 
-        for (let level = 0; level < settings.contribLightness.length; level++) {
+        for (
+            let level = 0;
+            level < settings.contribLightness.length;
+            level++
+        ) {
             const lightness = settings.contribLightness[level];
+
             for (const [faceName, darker] of darkerList) {
                 const className = `rb-l${level}-${faceName}`;
+
                 cssColors.push(
                     `.${className}{animation:${className} ${settings.duration} linear infinite;}`,
                 );
+
                 const stops = hues
                     .map((hue, i) => {
-                        const pct = ((i / (hues.length - 1)) * 100).toFixed(2);
+                        const pct = (
+                            (i / (hues.length - 1)) * 100
+                        ).toFixed(2);
+
                         const fill = d3
                             .rgb(
                                 `hsl(${hue},${settings.saturation},${lightness})`,
                             )
                             .darker(darker)
                             .toString();
+
                         return `${pct}%{fill:${fill}}`;
                     })
                     .join('');
-                cssColors.push(`@keyframes ${className}{${stops}}`);
+
+                cssColors.push(
+                    `@keyframes ${className}{${stops}}`,
+                );
             }
         }
     }
@@ -164,13 +283,15 @@ const createColors = (settings: type.Settings): string => {
     return cssColors.join('\n');
 };
 
-export const createCssColors = (settings: type.Settings): string => {
+export const createCssColors = (
+    settings: type.Settings,
+): string => {
     const cssColors: string[] = [];
 
-    // insert colors of light mode.
+    // Light mode.
     cssColors.push(createColors(settings));
 
-    // insert colors of dark mode.
+    // Dark mode.
     if ('darkMode' in settings && settings.darkMode) {
         cssColors.push(
             '@media (prefers-color-scheme: dark) {',

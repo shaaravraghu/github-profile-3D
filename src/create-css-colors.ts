@@ -39,7 +39,7 @@ const createColors = (settings: type.Settings): string => {
     );
 
     // -----------------------------------------------------
-    // CITY BASE AND NIGHTTIME PAVEMENT
+    // CITY ENVIRONMENT
     // -----------------------------------------------------
 
     cssColors.push(`
@@ -53,20 +53,27 @@ const createColors = (settings: type.Settings): string => {
             stroke-linecap: round;
         }
 
-        .city-structure {
-            isolation: isolate;
-        }
-
         .city-ground-tile {
-            fill: #111f2c;
-            stroke: #697a89;
-            stroke-width: 0.6px;
+            fill: #101D2B;
+            stroke: #52697D;
+            stroke-width: 0.65px;
         }
 
-        .city-foundation {
-            fill: #26394a;
-            stroke: #91a4b2;
-            stroke-width: 0.6px;
+        .city-park-ground {
+            fill: #142B27;
+            stroke: #536D62;
+            stroke-width: 0.65px;
+        }
+
+        .city-park-path {
+            stroke: #657365;
+            stroke-width: 0.75px;
+            opacity: 0.8;
+        }
+
+        .city-park-tree {
+            fill: #204638;
+            stroke: #51715B;
         }
 
         .city-day:hover {
@@ -75,104 +82,79 @@ const createColors = (settings: type.Settings): string => {
     `);
 
     // -----------------------------------------------------
-    // CENTRAL PARK
-    // Inspired by Central Park after dark:
-    // dark tree canopy, winding paths, warm lamps and pond.
+    // PARK LIGHTING
     // -----------------------------------------------------
 
     cssColors.push(`
-        .central-park {
-            isolation: isolate;
-        }
-
-        .city-park-ground {
-            fill: #0b261e;
-            stroke: #68836a;
-            stroke-width: 1px;
-        }
-
-        .city-park-lawn {
-            fill: #17382b;
-            stroke: #45694a;
-            stroke-width: 0.7px;
-        }
-
-        .city-park-path-edge {
-            stroke: #665e4b;
-            stroke-width: 7px;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            fill: none;
-        }
-
         .city-park-path {
-            stroke: #b9ab84;
-            stroke-width: 4.8px;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            fill: none;
-        }
-
-        .city-park-path-highlight {
-            stroke: #e0d3af;
-            stroke-width: 0.9px;
-            stroke-linecap: round;
-            fill: none;
-            opacity: 0.75;
-        }
-
-        .city-park-pond {
-            fill: #102f40;
-            stroke: #538a94;
-            stroke-width: 0.8px;
-        }
-
-        .city-park-pond-reflection {
-            fill: #7cb0b4;
-            opacity: 0.42;
-        }
-
-        .city-park-tree {
-            fill: #102d22;
-            stroke: #65815a;
-            stroke-width: 0.6px;
-        }
-
-        .city-park-tree-highlight {
-            fill: #45684a;
-            opacity: 0.8;
-        }
-
-        .city-park-tree-core {
-            fill: #091f19;
-            stroke: #2d563b;
-            stroke-width: 0.45px;
-        }
-
-        .city-park-lamp-glow {
-            fill: #f7d58a;
-            opacity: 0.23;
+            stroke: #75836F;
+            opacity: 0.72;
         }
 
         .city-park-lamp {
-            fill: #f8e4a6;
-            stroke: #c6a96f;
-            stroke-width: 0.35px;
+            stroke: #9EB7C2;
         }
 
-        .city-park-lamp-core {
-            fill: #fffbe3;
-        }
-
-        .city-park-bench {
-            fill: #5b4632;
-            stroke: #b08b61;
-            stroke-width: 0.45px;
+        .city-park-lamp-glow {
+            fill: #FFE9A2;
+            opacity: 0.9;
         }
     `);
 
     // -----------------------------------------------------
-    // BRICK FAÇADES
+    // GLASS FAÇADES
+    // -----------------------------------------------------
+
+    cssColors.push(`
+        .city-glass-left {
+            fill: url(#city-classic-left-gradient);
+            stroke: #071522;
+            stroke-width: 0.55px;
+        }
+
+        .city-glass-right {
+            fill: url(#city-classic-right-gradient);
+            stroke: #030E19;
+            stroke-width: 0.55px;
+        }
+
+        .city-category-modern-glass .city-glass-left {
+            fill: url(#city-modern-left-gradient);
+            stroke: #39738C;
+            stroke-width: 0.4px;
+        }
+
+        .city-category-modern-glass .city-glass-right {
+            fill: url(#city-modern-right-gradient);
+            stroke: #0A293C;
+            stroke-width: 0.4px;
+        }
+
+        .city-glass-reflection {
+            fill: url(#city-glass-reflection-gradient);
+            stroke: none;
+            opacity: 0.25;
+            mix-blend-mode: screen;
+        }
+
+        .city-old-mullion {
+            stroke: #071522;
+            stroke-linecap: square;
+            stroke-linejoin: miter;
+        }
+
+        .city-modern-column {
+            stroke: #8AB9CF;
+            stroke-linecap: square;
+        }
+
+        .city-floor-band {
+            opacity: 0.75;
+        }
+    `);
+
+    // -----------------------------------------------------
+    // BRICK BUILDINGS
     // -----------------------------------------------------
 
     cssColors.push(`
@@ -184,154 +166,59 @@ const createColors = (settings: type.Settings): string => {
 
         .city-brick-right {
             fill: url(#city-brick-right-gradient);
-            stroke: #21131d;
+            stroke: #21131D;
             stroke-width: 0.65px;
         }
 
         .city-brick-course {
-            stroke: rgba(236, 169, 140, 0.52);
-            stroke-width: 0.4px;
+            stroke: #C17B69;
+            stroke-width: 0.35px;
+            opacity: 0.75;
         }
 
         .city-brick-roof {
-            fill: #9b454b;
-            stroke: #351b23;
+            fill: #93454A;
+            stroke: #351B23;
             stroke-width: 0.75px;
-        }
-
-        .city-brick-chimney-left {
-            fill: #743c39;
-            stroke: #291a20;
-        }
-
-        .city-brick-chimney-right {
-            fill: #512a30;
-            stroke: #291a20;
         }
 
         .city-mansard-left {
-            fill: #5c2a33;
-            stroke: #bd7966;
+            fill: #63313A;
+            stroke: #BD7966;
         }
 
         .city-mansard-right {
-            fill: #42212b;
-            stroke: #9d514a;
-        }
-
-        .city-mansard-top {
-            fill: #743742;
-            stroke: #c18169;
-        }
-
-        .city-water-tank-wall {
-            fill: #634c43;
-            stroke: #d1a17c;
-        }
-
-        .city-water-tank-roof {
-            fill: #986b54;
-            stroke: #e0b18b;
+            fill: #47242E;
+            stroke: #A35D54;
         }
     `);
 
     // -----------------------------------------------------
-    // CLASSIC GLASS
-    // -----------------------------------------------------
-
-    cssColors.push(`
-        .city-glass-left {
-            fill: url(#city-classic-left-gradient);
-            stroke: #071522;
-            stroke-width: 0.6px;
-        }
-
-        .city-glass-right {
-            fill: url(#city-classic-right-gradient);
-            stroke: #030e19;
-            stroke-width: 0.6px;
-        }
-
-        .city-classic-roof {
-            fill: #326b84;
-            stroke: #9bc4d4;
-            stroke-width: 0.75px;
-        }
-
-        .city-old-mullion {
-            stroke: #06131e;
-            stroke-linejoin: miter;
-            stroke-linecap: square;
-        }
-
-        .city-floor-band {
-            stroke: #071521;
-        }
-    `);
-
-    // -----------------------------------------------------
-    // MODERN GLASS
-    // -----------------------------------------------------
-
-    cssColors.push(`
-        .city-category-modern-glass .city-glass-left {
-            fill: url(#city-modern-left-gradient);
-            stroke: #39738c;
-            stroke-width: 0.4px;
-        }
-
-        .city-category-modern-glass .city-glass-right {
-            fill: url(#city-modern-right-gradient);
-            stroke: #0a293c;
-            stroke-width: 0.4px;
-        }
-
-        .city-modern-roof {
-            fill: url(#city-roof-glass-gradient);
-            stroke: #a4d5e8;
-            stroke-width: 0.75px;
-        }
-
-        .city-glass-reflection {
-            fill: url(#city-glass-reflection-gradient);
-            stroke: none;
-            mix-blend-mode: screen;
-        }
-
-        .city-modern-column {
-            stroke: #8ab9cf;
-            stroke-linecap: square;
-            opacity: 0.8;
-        }
-    `);
-
-    // -----------------------------------------------------
-    // WINDOWS
-    // IMPORTANT:
-    // Do not assign fixed fills here. Each window receives
-    // its individual deterministic colour from TypeScript.
+    // WINDOW LIGHTING
+    // Window fill is assigned individually by TypeScript.
+    // Do not add a universal fill here.
     // -----------------------------------------------------
 
     cssColors.push(`
         .city-window {
-            stroke-linejoin: round;
             shape-rendering: geometricPrecision;
+            stroke-linejoin: round;
         }
 
         .city-window-lit {
             opacity: 1;
-            stroke: rgba(184, 139, 68, 0.4);
+            stroke: rgba(184, 139, 68, 0.42);
             stroke-width: 0.35px;
         }
 
         .city-window-dark {
             opacity: 0.98;
-            stroke: rgba(3, 13, 25, 0.82);
+            stroke: rgba(3, 13, 25, 0.85);
             stroke-width: 0.4px;
         }
 
         .city-category-brick .city-window-lit {
-            stroke: rgba(177, 113, 56, 0.5);
+            stroke: rgba(177, 113, 56, 0.52);
         }
 
         .city-category-classic-glass .city-window-lit {
@@ -339,254 +226,12 @@ const createColors = (settings: type.Settings): string => {
         }
 
         .city-category-modern-glass .city-window-lit {
-            stroke: rgba(195, 228, 239, 0.5);
+            stroke: rgba(195, 228, 239, 0.55);
         }
     `);
 
     // -----------------------------------------------------
-    // EIGHT BUILDING PALETTES
-    // Random palette classes are assigned in TypeScript.
-    // -----------------------------------------------------
-
-    const palettes = [
-        {
-            name: 'classic-manhattan',
-            classic: '0deg',
-            modern: '-5deg',
-            brick: '0deg',
-            saturation: '1.10',
-            brightness: '1',
-            brickSaturation: '1.06',
-            roofBrick: '#9f494b',
-            roofClassic: '#356f88',
-            roofModern: '#4b90aa',
-        },
-        {
-            name: 'sapphire-champagne',
-            classic: '10deg',
-            modern: '8deg',
-            brick: '-4deg',
-            saturation: '1.22',
-            brightness: '1.02',
-            brickSaturation: '0.98',
-            roofBrick: '#91474a',
-            roofClassic: '#3e6687',
-            roofModern: '#5689a7',
-        },
-        {
-            name: 'petrol-copper',
-            classic: '-16deg',
-            modern: '-13deg',
-            brick: '8deg',
-            saturation: '1.17',
-            brightness: '0.98',
-            brickSaturation: '1.15',
-            roofBrick: '#a04b42',
-            roofClassic: '#2b7481',
-            roofModern: '#398d9b',
-        },
-        {
-            name: 'midnight-indigo',
-            classic: '27deg',
-            modern: '22deg',
-            brick: '-10deg',
-            saturation: '1.25',
-            brightness: '0.98',
-            brickSaturation: '1.04',
-            roofBrick: '#87434f',
-            roofClassic: '#465b88',
-            roofModern: '#4a7da2',
-        },
-        {
-            name: 'deep-ocean',
-            classic: '-11deg',
-            modern: '-18deg',
-            brick: '4deg',
-            saturation: '1.02',
-            brightness: '1.03',
-            brickSaturation: '1.08',
-            roofBrick: '#a35147',
-            roofClassic: '#315f76',
-            roofModern: '#39849d',
-        },
-        {
-            name: 'steel-copper',
-            classic: '17deg',
-            modern: '12deg',
-            brick: '12deg',
-            saturation: '0.96',
-            brightness: '1.02',
-            brickSaturation: '1.18',
-            roofBrick: '#ad5a47',
-            roofClassic: '#597487',
-            roofModern: '#508795',
-        },
-        {
-            name: 'emerald-gold',
-            classic: '-28deg',
-            modern: '-24deg',
-            brick: '-3deg',
-            saturation: '1.20',
-            brightness: '0.99',
-            brickSaturation: '1.02',
-            roofBrick: '#94494b',
-            roofClassic: '#28766d',
-            roofModern: '#39877c',
-        },
-        {
-            name: 'royal-blue',
-            classic: '33deg',
-            modern: '28deg',
-            brick: '-8deg',
-            saturation: '1.12',
-            brightness: '1.02',
-            brickSaturation: '1.10',
-            roofBrick: '#974752',
-            roofClassic: '#405d86',
-            roofModern: '#39739d',
-        },
-    ];
-
-    palettes.forEach((palette, index) => {
-        cssColors.push(`
-            .city-palette-${index} {
-                --classic-hue: ${palette.classic};
-                --modern-hue: ${palette.modern};
-                --brick-hue: ${palette.brick};
-                --building-saturation: ${palette.saturation};
-                --building-brightness: ${palette.brightness};
-                --brick-saturation: ${palette.brickSaturation};
-                --brick-roof: ${palette.roofBrick};
-                --classic-roof: ${palette.roofClassic};
-                --modern-roof: ${palette.roofModern};
-            }
-
-            .city-palette-${index}.city-category-classic-glass .city-glass-left {
-                filter:
-                    hue-rotate(var(--classic-hue))
-                    saturate(var(--building-saturation))
-                    brightness(var(--building-brightness));
-            }
-
-            .city-palette-${index}.city-category-classic-glass .city-glass-right {
-                filter:
-                    hue-rotate(var(--classic-hue))
-                    saturate(var(--building-saturation))
-                    brightness(0.86);
-            }
-
-            .city-palette-${index}.city-category-modern-glass .city-glass-left {
-                filter:
-                    hue-rotate(var(--modern-hue))
-                    saturate(var(--building-saturation))
-                    brightness(var(--building-brightness));
-            }
-
-            .city-palette-${index}.city-category-modern-glass .city-glass-right {
-                filter:
-                    hue-rotate(var(--modern-hue))
-                    saturate(var(--building-saturation))
-                    brightness(0.86);
-            }
-
-            .city-palette-${index}.city-category-brick .city-brick-left {
-                filter:
-                    hue-rotate(var(--brick-hue))
-                    saturate(var(--brick-saturation));
-            }
-
-            .city-palette-${index}.city-category-brick .city-brick-right {
-                filter:
-                    hue-rotate(var(--brick-hue))
-                    saturate(var(--brick-saturation))
-                    brightness(0.84);
-            }
-
-            .city-palette-${index}.city-category-brick .city-brick-roof {
-                fill: var(--brick-roof);
-            }
-
-            .city-palette-${index}.city-category-classic-glass .city-classic-roof {
-                fill: var(--classic-roof);
-            }
-
-            .city-palette-${index}.city-category-modern-glass .city-modern-roof {
-                fill: var(--modern-roof);
-            }
-        `);
-    });
-
-    // -----------------------------------------------------
-    // STYLE-SPECIFIC ARCHITECTURAL TREATMENTS
-    // -----------------------------------------------------
-
-    cssColors.push(`
-        .city-style-warehouse .city-brick-roof {
-            filter: brightness(0.94);
-        }
-
-        .city-style-stepped .city-brick-roof {
-            filter: brightness(1.08);
-        }
-
-        .city-style-mansard .city-mansard-top {
-            filter: brightness(0.9);
-        }
-
-        .city-style-grid .city-classic-roof {
-            filter: brightness(1.06);
-        }
-
-        .city-style-setback .city-classic-roof {
-            filter: brightness(0.91);
-        }
-
-        .city-style-twin .city-classic-roof {
-            filter: brightness(1.10);
-        }
-
-        .city-style-needle .city-modern-roof {
-            filter: brightness(1.18);
-        }
-
-        .city-style-tapered .city-modern-roof {
-            filter: brightness(0.96);
-        }
-
-        .city-style-cantilever .city-modern-roof {
-            filter: brightness(1.08);
-        }
-    `);
-
-    // -----------------------------------------------------
-    // LANDMARK LIGHTNING CONDUCTORS
-    // -----------------------------------------------------
-
-    cssColors.push(`
-        .city-landmark {
-            filter: drop-shadow(0 1px 1px rgba(1, 9, 18, 0.35));
-        }
-
-        .city-lightning-conductor {
-            stroke: #eaf8ff;
-            stroke-width: 1.45px;
-            stroke-linecap: round;
-        }
-
-        .city-lightning-halo {
-            fill: #ffeab4;
-            opacity: 0.24;
-        }
-
-        .city-antenna-beacon {
-            fill: #fff4c7;
-            stroke: #ffffff;
-            stroke-width: 0.45px;
-        }
-    `);
-
-    // -----------------------------------------------------
-    // ROOFTOPS AND DETAIL MATERIALS
+    // ROOFS AND LANDMARKS
     // -----------------------------------------------------
 
     cssColors.push(`
@@ -595,26 +240,135 @@ const createColors = (settings: type.Settings): string => {
             stroke-width: 0.75px;
         }
 
-        .city-water-tank-wall {
-            stroke: #c59a78;
+        .city-classic-roof {
+            fill: #356D85;
+            stroke: #8DB9CD;
         }
 
-        .city-water-tank-roof {
-            stroke: #e0b18b;
+        .city-modern-roof {
+            fill: #478BA6;
+            stroke: #A4D5E8;
         }
 
-        .city-brick-chimney-left,
-        .city-brick-chimney-right {
-            stroke-width: 0.45px;
+        .city-brick-roof {
+            fill: #93454A;
+            stroke: #351B23;
+        }
+
+        .city-lightning-conductor {
+            stroke: #D5F2FF;
+            stroke-width: 1px;
+            filter: drop-shadow(0 0 1.5px #BCEAFF);
+        }
+
+        .city-lightning-crossbar {
+            stroke: #BCEAFF;
+            stroke-width: 0.7px;
+        }
+
+        .city-antenna-beacon {
+            fill: #FFF2BE;
+            filter: drop-shadow(0 0 2px #FFE9A2);
         }
 
         .city-skybridge {
-            stroke: #a5d5e8;
+            stroke: #A5D5E8;
             stroke-width: 1px;
         }
 
-        .city-floor-band {
-            opacity: 0.82;
+        .city-water-tank {
+            stroke: #BD987E;
+        }
+
+        .city-water-tank-roof {
+            stroke: #E0B18B;
+        }
+    `);
+
+    // -----------------------------------------------------
+    // EIGHT ARCHITECTURAL PALETTES
+    // -----------------------------------------------------
+
+    cssColors.push(`
+        .city-palette-0 {
+            --classic-roof: #356D85;
+            --modern-roof: #4D92AA;
+            --brick-roof: #A14B4C;
+        }
+
+        .city-palette-1 {
+            --classic-roof: #3D6485;
+            --modern-roof: #5288A5;
+            --brick-roof: #91474A;
+        }
+
+        .city-palette-2 {
+            --classic-roof: #2B7481;
+            --modern-roof: #398D9B;
+            --brick-roof: #A04B42;
+        }
+
+        .city-palette-3 {
+            --classic-roof: #465B88;
+            --modern-roof: #4A7DA2;
+            --brick-roof: #87434F;
+        }
+
+        .city-palette-4 {
+            --classic-roof: #315F76;
+            --modern-roof: #39849D;
+            --brick-roof: #A35147;
+        }
+
+        .city-palette-5 {
+            --classic-roof: #597487;
+            --modern-roof: #508795;
+            --brick-roof: #AD5A47;
+        }
+
+        .city-palette-6 {
+            --classic-roof: #28766D;
+            --modern-roof: #39877C;
+            --brick-roof: #94494B;
+        }
+
+        .city-palette-7 {
+            --classic-roof: #405D86;
+            --modern-roof: #39739D;
+            --brick-roof: #974752;
+        }
+
+        .city-palette-0 .city-classic-roof,
+        .city-palette-1 .city-classic-roof,
+        .city-palette-2 .city-classic-roof,
+        .city-palette-3 .city-classic-roof,
+        .city-palette-4 .city-classic-roof,
+        .city-palette-5 .city-classic-roof,
+        .city-palette-6 .city-classic-roof,
+        .city-palette-7 .city-classic-roof {
+            fill: var(--classic-roof);
+        }
+
+        .city-palette-0 .city-modern-roof,
+        .city-palette-1 .city-modern-roof,
+        .city-palette-2 .city-modern-roof,
+        .city-palette-3 .city-modern-roof,
+        .city-palette-4 .city-modern-roof,
+        .city-palette-5 .city-modern-roof,
+        .city-palette-6 .city-modern-roof,
+        .city-palette-7 .city-modern-roof {
+            fill: var(--modern-roof);
+        }
+
+        .city-palette-0 .city-brick-roof,
+        .city-palette-1 .city-brick-roof,
+        .city-palette-2 .city-brick-roof,
+        .city-palette-3 .city-brick-roof,
+        .city-palette-4 .city-brick-roof,
+        .city-palette-5 .city-brick-roof,
+        .city-palette-6 .city-brick-roof,
+        .city-palette-7 .city-brick-roof {
+            fill: var(--brick-roof);
         }
     `);
 
@@ -624,25 +378,10 @@ const createColors = (settings: type.Settings): string => {
 
     if (settings.type === 'normal') {
         settings.contribColors.forEach((color, i) => {
-            const topColor = d3
-                .rgb(color)
-                .darker(DARKER_TOP)
-                .toString();
-
-            const leftColor = d3
-                .rgb(color)
-                .darker(DARKER_LEFT)
-                .toString();
-
-            const rightColor = d3
-                .rgb(color)
-                .darker(DARKER_RIGHT)
-                .toString();
-
             cssColors.push(
-                `.cont-top-${i} { fill: ${topColor}; }`,
-                `.cont-left-${i} { fill: ${leftColor}; }`,
-                `.cont-right-${i} { fill: ${rightColor}; }`,
+                `.cont-top-${i} { fill: ${d3.rgb(color).darker(DARKER_TOP)}; }`,
+                `.cont-left-${i} { fill: ${d3.rgb(color).darker(DARKER_LEFT)}; }`,
+                `.cont-right-${i} { fill: ${d3.rgb(color).darker(DARKER_RIGHT)}; }`,
             );
         });
     }
@@ -654,59 +393,22 @@ const createColors = (settings: type.Settings): string => {
     if (settings.type === 'season') {
         let n = 0;
 
-        const interpolator1 = d3.interpolate(
-            settings.contribColors1,
-            settings.contribColors2,
-        );
+        const interpolators = [
+            d3.interpolate(settings.contribColors2, settings.contribColors3),
+            d3.interpolate(settings.contribColors3, settings.contribColors4),
+            d3.interpolate(settings.contribColors4, settings.contribColors1),
+            d3.interpolate(settings.contribColors1, settings.contribColors2),
+        ];
 
-        const interpolator2 = d3.interpolate(
-            settings.contribColors2,
-            settings.contribColors3,
-        );
+        interpolators.forEach((interpolator) => {
+            [0.2, 0.4, 0.6, 0.8, 1].forEach((value) => {
+                const colors = interpolator(value);
 
-        const interpolator3 = d3.interpolate(
-            settings.contribColors3,
-            settings.contribColors4,
-        );
-
-        const interpolator4 = d3.interpolate(
-            settings.contribColors4,
-            settings.contribColors1,
-        );
-
-        [
-            interpolator2,
-            interpolator3,
-            interpolator4,
-            interpolator1,
-        ].forEach((interpolator) => {
-            [
-                interpolator(0.2),
-                interpolator(0.4),
-                interpolator(0.6),
-                interpolator(0.8),
-                interpolator(1),
-            ].forEach((colors) => {
                 colors.forEach((color, i) => {
-                    const topColor = d3
-                        .rgb(color)
-                        .darker(DARKER_TOP)
-                        .toString();
-
-                    const leftColor = d3
-                        .rgb(color)
-                        .darker(DARKER_LEFT)
-                        .toString();
-
-                    const rightColor = d3
-                        .rgb(color)
-                        .darker(DARKER_RIGHT)
-                        .toString();
-
                     cssColors.push(
-                        `.cont-top-p${n}-${i} { fill: ${topColor}; }`,
-                        `.cont-left-p${n}-${i} { fill: ${leftColor}; }`,
-                        `.cont-right-p${n}-${i} { fill: ${rightColor}; }`,
+                        `.cont-top-p${n}-${i} { fill: ${d3.rgb(color).darker(DARKER_TOP)}; }`,
+                        `.cont-left-p${n}-${i} { fill: ${d3.rgb(color).darker(DARKER_LEFT)}; }`,
+                        `.cont-right-p${n}-${i} { fill: ${d3.rgb(color).darker(DARKER_RIGHT)}; }`,
                     );
                 });
 
@@ -724,21 +426,17 @@ const createColors = (settings: type.Settings): string => {
             const topBack = pattern.top.backgroundColor;
             const topFore = pattern.top.foregroundColor;
 
-            const rightBack = pattern.right.backgroundColor
-                ? pattern.right.backgroundColor
-                : d3.rgb(topBack).darker(DARKER_RIGHT).toString();
+            const rightBack = pattern.right.backgroundColor ||
+                d3.rgb(topBack).darker(DARKER_RIGHT).toString();
 
-            const rightFore = pattern.right.foregroundColor
-                ? pattern.right.foregroundColor
-                : d3.rgb(topFore).darker(DARKER_RIGHT).toString();
+            const rightFore = pattern.right.foregroundColor ||
+                d3.rgb(topFore).darker(DARKER_RIGHT).toString();
 
-            const leftBack = pattern.left.backgroundColor
-                ? pattern.left.backgroundColor
-                : d3.rgb(topBack).darker(DARKER_LEFT).toString();
+            const leftBack = pattern.left.backgroundColor ||
+                d3.rgb(topBack).darker(DARKER_LEFT).toString();
 
-            const leftFore = pattern.left.foregroundColor
-                ? pattern.left.foregroundColor
-                : d3.rgb(topFore).darker(DARKER_LEFT).toString();
+            const leftFore = pattern.left.foregroundColor ||
+                d3.rgb(topFore).darker(DARKER_LEFT).toString();
 
             cssColors.push(
                 `.cont-top-bg-${i} { fill: ${topBack}; }`,
@@ -778,22 +476,17 @@ const createColors = (settings: type.Settings): string => {
                     `.${className}{animation:${className} ${settings.duration} linear infinite;}`,
                 );
 
-                const stops = hues
-                    .map((hue, i) => {
-                        const pct = (
-                            (i / (hues.length - 1)) * 100
-                        ).toFixed(2);
+                const stops = hues.map((hue, i) => {
+                    const pct = (
+                        i / (hues.length - 1) * 100
+                    ).toFixed(2);
 
-                        const fill = d3
-                            .rgb(
-                                `hsl(${hue},${settings.saturation},${lightness})`,
-                            )
-                            .darker(darker)
-                            .toString();
+                    const fill = d3.rgb(
+                        `hsl(${hue},${settings.saturation},${lightness})`,
+                    ).darker(darker).toString();
 
-                        return `${pct}%{fill:${fill}}`;
-                    })
-                    .join('');
+                    return `${pct}%{fill:${fill}}`;
+                }).join('');
 
                 cssColors.push(
                     `@keyframes ${className}{${stops}}`,
@@ -806,7 +499,7 @@ const createColors = (settings: type.Settings): string => {
 };
 
 // ---------------------------------------------------------
-// LIGHT AND DARK MODE
+// LIGHT / DARK MODE
 // ---------------------------------------------------------
 
 export const createCssColors = (

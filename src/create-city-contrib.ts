@@ -1516,10 +1516,14 @@ export const createCityContrib = (
         );
 
     orderedPlots.forEach((plot) => {
+        const paletteIndex = Math.floor(
+            random(`${plot.seed}-palette`) * 8,
+        );
+        
         const building = city.append('g')
             .attr(
                 'class',
-                `city-day city-category-${plot.category} city-style-${plot.style}`,
+                `city-day city-category-${plot.category} city-style-${plot.style} city-palette-${paletteIndex}`,
             )
             .attr(
                 'data-contribution-ratio',

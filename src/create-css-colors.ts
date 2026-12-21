@@ -30,9 +30,6 @@ const createColors = (settings: type.Settings): string => {
     cssColors.push(
         `.fill-weak { fill: ${settings.weakColor}; }`,
         `.stroke-weak { stroke: ${settings.weakColor}; }`,
-    );
-
-    cssColors.push(
         '.radar {',
         'stroke-width: 4px;',
         `stroke: ${settings.radarColor};`,
@@ -41,10 +38,9 @@ const createColors = (settings: type.Settings): string => {
         '}',
     );
 
-
-    // ---------------------------------------------------------
-    // New York Night Skyline styling
-    // ---------------------------------------------------------
+    // -----------------------------------------------------
+    // CITY BASE
+    // -----------------------------------------------------
 
     cssColors.push(
         '.contribution-city {',
@@ -52,73 +48,153 @@ const createColors = (settings: type.Settings): string => {
         'isolation: isolate;',
         '}',
 
-        '.city-building {',
+        '.city-day {',
         'stroke-linejoin: round;',
+        'stroke-linecap: round;',
         '}',
 
-        '.city-wall {',
-        'stroke-width: 0.8px;',
-        'stroke-linejoin: round;',
+        '.city-structure {',
+        'transform-box: fill-box;',
+        'transform-origin: center bottom;',
         '}',
+
+        '.city-ground-tile {',
+        'stroke: #53677a;',
+        'stroke-width: 0.65px;',
+        '}',
+
+        '.city-foundation {',
+        'stroke: #91a5b6;',
+        'stroke-width: 0.7px;',
+        '}',
+
+        // -------------------------------------------------
+        // NIGHT GLASS
+        // -------------------------------------------------
 
         '.city-wall-left {',
+        'fill: #17445b;',
         'stroke: #071522;',
+        'stroke-width: 0.65px;',
         '}',
 
         '.city-wall-right {',
-        'stroke: #020914;',
-        '}',
-
-        '.city-roof {',
-        'stroke: #020914;',
-        'stroke-width: 1px;',
+        'fill: #0b2c40;',
+        'stroke: #030e19;',
+        'stroke-width: 0.65px;',
         '}',
 
         '.city-window {',
-        'stroke: #020914;',
-        'stroke-width: 0.45px;',
+        'stroke-linejoin: round;',
         '}',
 
         '.city-window-lit {',
-        'opacity: 1;',
+        'filter: brightness(1.08);',
         '}',
 
         '.city-window-dark {',
-        'opacity: 0.95;',
+        'opacity: 0.96;',
         '}',
 
-        '.city-empty-lot {',
-        'fill: #101c2a;',
-        'stroke: #344253;',
+        '.city-roof {',
+        'stroke-width: 0.75px;',
+        'stroke-linejoin: round;',
+        '}',
+
+        '.city-glass-roof {',
+        'fill: #3981a0;',
+        'stroke: #a5d8ec;',
+        '}',
+
+        // Reflective blue glass.
+        '.city-category-old-glass .city-wall-left {',
+        'fill: #17445b;',
+        '}',
+
+        '.city-category-old-glass .city-wall-right {',
+        'fill: #0b2c40;',
+        '}',
+
+        '.city-category-modern-glass .city-wall-left {',
+        'fill: #164d6a;',
+        '}',
+
+        '.city-category-modern-glass .city-wall-right {',
+        'fill: #0b344e;',
+        '}',
+
+        '.city-category-modern-glass .city-window-lit {',
+        'filter: brightness(1.18);',
+        '}',
+
+        // -------------------------------------------------
+        // HISTORIC RED BRICK
+        // -------------------------------------------------
+
+        '.city-brick-left {',
+        'fill: #78343c;',
+        'stroke: #26151c;',
+        '}',
+
+        '.city-brick-right {',
+        'fill: #51232d;',
+        'stroke: #1b1017;',
+        '}',
+
+        '.city-brick-roof {',
+        'fill: #a34e50;',
+        'stroke: #351b23;',
+        '}',
+
+        '.city-category-brick .city-wall-left {',
+        'fill: #78343c;',
+        '}',
+
+        '.city-category-brick .city-wall-right {',
+        'fill: #51232d;',
+        '}',
+
+        '.city-category-brick .city-window-lit {',
+        'fill: #ffcf83;',
+        '}',
+
+        '.city-category-brick .city-window-dark {',
+        'fill: #351b23;',
+        '}',
+
+        '.city-mansard {',
+        'stroke: #c17a67;',
+        'stroke-width: 0.65px;',
+        '}',
+
+        '.city-water-tank {',
+        'stroke: #d29b77;',
+        'stroke-width: 0.65px;',
+        '}',
+
+        // -------------------------------------------------
+        // ARCHITECTURAL DETAILS
+        // -------------------------------------------------
+
+        '.city-skybridge {',
+        'stroke: #a8d9ed;',
         'stroke-width: 0.5px;',
         '}',
 
-        '.city-building-glass .city-roof {',
-        'fill: #24516b;',
+        '.city-art-deco-crown {',
+        'fill: #b28a4b;',
+        'stroke: #e9c57a;',
+        'stroke-width: 0.8px;',
         '}',
 
-        '.city-building-brick .city-roof {',
-        'fill: #963d40;',
-        '}',
-
-        '.city-building-tower .city-roof {',
-        'fill: #39708e;',
-        'stroke: #b8eaff;',
-        '}',
-
-        '.city-building-tower circle {',
-        'filter: drop-shadow(0 0 5px #fff0a0);',
-        '}',
-
-        '.city-building-tower line {',
-        'stroke-linecap: round;',
+        '.city-day:hover {',
+        'filter: brightness(1.08);',
         '}',
     );
 
-
-    // ---------------------------------------------------------
-    // Normal contribution colours
-    // ---------------------------------------------------------
+    // -----------------------------------------------------
+    // NORMAL CONTRIBUTION COLOURS
+    // -----------------------------------------------------
 
     if (settings.type === 'normal') {
         settings.contribColors.forEach((color, i) => {
@@ -145,9 +221,9 @@ const createColors = (settings: type.Settings): string => {
         });
     }
 
-    // ---------------------------------------------------------
-    // Seasonal contribution colours
-    // ---------------------------------------------------------
+    // -----------------------------------------------------
+    // SEASONAL CONTRIBUTION COLOURS
+    // -----------------------------------------------------
 
     if (settings.type === 'season') {
         let n = 0;
@@ -213,9 +289,9 @@ const createColors = (settings: type.Settings): string => {
         });
     }
 
-    // ---------------------------------------------------------
-    // Bitmap contribution colours
-    // ---------------------------------------------------------
+    // -----------------------------------------------------
+    // BITMAP CONTRIBUTION COLOURS
+    // -----------------------------------------------------
 
     if (settings.type === 'bitmap') {
         settings.contribPatterns.forEach((pattern, i) => {
@@ -249,9 +325,9 @@ const createColors = (settings: type.Settings): string => {
         });
     }
 
-    // ---------------------------------------------------------
-    // Rainbow contribution colours
-    // ---------------------------------------------------------
+    // -----------------------------------------------------
+    // RAINBOW CONTRIBUTION COLOURS
+    // -----------------------------------------------------
 
     if (settings.type === 'rainbow') {
         const hues = [0, 60, 120, 180, 240, 300, 360];
@@ -279,7 +355,7 @@ const createColors = (settings: type.Settings): string => {
                 const stops = hues
                     .map((hue, i) => {
                         const pct = (
-                            (i / (hues.length - 1)) * 100
+                            i / (hues.length - 1) * 100
                         ).toFixed(2);
 
                         const fill = d3
@@ -308,10 +384,8 @@ export const createCssColors = (
 ): string => {
     const cssColors: string[] = [];
 
-    // Light mode.
     cssColors.push(createColors(settings));
 
-    // Dark mode.
     if ('darkMode' in settings && settings.darkMode) {
         cssColors.push(
             '@media (prefers-color-scheme: dark) {',

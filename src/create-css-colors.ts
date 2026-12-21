@@ -41,8 +41,9 @@ const createColors = (settings: type.Settings): string => {
         '}',
     );
 
+
     // ---------------------------------------------------------
-    // New York Contribution City styling
+    // New York Night Skyline styling
     // ---------------------------------------------------------
 
     cssColors.push(
@@ -51,50 +52,69 @@ const createColors = (settings: type.Settings): string => {
         'isolation: isolate;',
         '}',
 
-        '.city-day {',
+        '.city-building {',
         'stroke-linejoin: round;',
-        'stroke-linecap: round;',
         '}',
 
         '.city-wall {',
-        'stroke-width: 0.45px;',
+        'stroke-width: 0.8px;',
         'stroke-linejoin: round;',
         '}',
 
         '.city-wall-left {',
-        'stroke: rgba(15, 25, 20, 0.25);',
+        'stroke: #071522;',
         '}',
 
         '.city-wall-right {',
-        'stroke: rgba(15, 25, 20, 0.32);',
+        'stroke: #020914;',
         '}',
 
         '.city-roof {',
-        'stroke-width: 0.7px;',
-        'stroke-linejoin: round;',
-        '}',
-
-        '.city-rooftop {',
-        'stroke-width: 0.6px;',
-        '}',
-
-        '.city-rooftop-wall {',
-        'stroke-width: 0.4px;',
+        'stroke: #020914;',
+        'stroke-width: 1px;',
         '}',
 
         '.city-window {',
-        'stroke-width: 0.25px;',
-        'stroke-linejoin: round;',
-        '}',
-
-        '.city-empty-lot {',
+        'stroke: #020914;',
         'stroke-width: 0.45px;',
         '}',
 
-        '.city-day:hover {',
-        'filter: brightness(1.08);',
+        '.city-window-lit {',
+        'opacity: 1;',
+        '}',
+
+        '.city-window-dark {',
+        'opacity: 0.95;',
+        '}',
+
+        '.city-empty-lot {',
+        'fill: #101c2a;',
+        'stroke: #344253;',
+        'stroke-width: 0.5px;',
+        '}',
+
+        '.city-building-glass .city-roof {',
+        'fill: #24516b;',
+        '}',
+
+        '.city-building-brick .city-roof {',
+        'fill: #963d40;',
+        '}',
+
+        '.city-building-tower .city-roof {',
+        'fill: #39708e;',
+        'stroke: #b8eaff;',
+        '}',
+
+        '.city-building-tower circle {',
+        'filter: drop-shadow(0 0 5px #fff0a0);',
+        '}',
+
+        '.city-building-tower line {',
+        'stroke-linecap: round;',
         '}',
     );
+
 
     // ---------------------------------------------------------
     // Normal contribution colours

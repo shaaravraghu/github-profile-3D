@@ -438,13 +438,10 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.createCityContrib = void 0;
 const util = __importStar(__nccwpck_require__(71010));
 const ANGLE = 30;
-const TOWER_INDEX_RATIO = 0.48;
-const GLASS_DISTRICT_RATIO = 0.25;
+const BUILDING_TYPES = 9;
 const LIT_WINDOW_PROBABILITY = 0.85;
-const toEpochDays = (date) => Math.floor(date.getTime() / (24 * 60 * 60 * 1000));
-// Stable pseudo-random value between 0 and 1.
-// The same date and window always produce the same result.
-const seededRandom = (seed) => {
+const toEpochDays = (date) => Math.floor(date.getTime() / 86400000);
+const random = (seed) => {
     let hash = 2166136261;
     for (let i = 0; i < seed.length; i++) {
         hash ^= seed.charCodeAt(i);
@@ -452,10 +449,10 @@ const seededRandom = (seed) => {
     }
     return (hash >>> 0) / 4294967295;
 };
-const polygon = (group, points, className, fill, stroke = 'rgba(5, 12, 24, 0.7)', strokeWidth = 0.6) => {
+const polygon = (group, points, className, fill, stroke = '#020914', strokeWidth = 0.8) => {
     group.append('polygon')
         .attr('points', points
-        .map(([x, y]) => `${util.toFixed(x)},${util.toFixed(y)}`)
+        .map(([px, py]) => `${util.toFixed(px)},${util.toFixed(py)}`)
         .join(' '))
         .attr('class', className)
         .attr('fill', fill)
@@ -463,17 +460,52 @@ const polygon = (group, points, className, fill, stroke = 'rgba(5, 12, 24, 0.7)'
         .attr('stroke-width', strokeWidth)
         .attr('stroke-linejoin', 'round');
 };
-const addWindows = (group, left, right, height, rows, windowSeed, style) => {
-    const columns = style === 'tower' ? 3 : 2;
+const line = (group, a, b, color, strokeWidth = 1) => {
+    group.append('line')
+        .attr('x1', a[0])
+        .attr('y1', a[1])
+        .attr('x2', b[0])
+        .attr('y2', b[1])
+        .attr('stroke', color)
+        .attr('stroke-width', strokeWidth);
+};
+const getCategory = (percentage) => {
+    if (percentage <= 25)
+        return 'low';
+    if (percentage <= 50)
+        return 'mid';
+    if (percentage <= 75)
+        return 'high';
+    return 'landmark';
+};
+const getBuildingHeight = (percentage) => {
+    return 15 + Math.pow(percentage / 100, 0.85) * 145;
+};
+const selectBuildingType = (index, date) => {
+    const seed = `${util.toIsoDate(date)}-${index}`;
+    const offset = Math.floor(random(seed) * BUILDING_TYPES);
+    const types = [
+        'needle',
+        'tapered',
+        'setback',
+        'grid',
+        'twin',
+        'cantilever',
+        'warehouse',
+        'stepped',
+        'mansard',
+    ];
+    return types[(index + offset) % BUILDING_TYPES];
+};
+const addWindows = (group, left, right, height, rows, columns, seed, style) => {
     const dx = right[0] - left[0];
     const dy = right[1] - left[1];
     const rowHeight = height / (rows + 0.4);
-    const windowHeight = Math.min(style === 'tower' ? 7 : 5, rowHeight * 0.52);
-    const windowWidth = 0.76 / columns;
+    const windowHeight = Math.min(6, rowHeight * 0.55);
     for (let row = 0; row < rows; row++) {
         for (let col = 0; col < columns; col++) {
             const start = 0.12 + col * (0.76 / columns);
-            const end = start + windowWidth;
+            const end = start + 0.76 / columns * 0.66;
             const vertical = rowHeight * (row + 0.55);
             const p1 = [
                 left[0] + dx * start,
@@ -491,221 +523,252 @@ const addWindows = (group, left, right, height, rows, windowSeed, style) => {
                 p1[0],
                 p1[1] + windowHeight,
             ];
-            const lit = seededRandom(`${windowSeed}-${row}-${col}`) < LIT_WINDOW_PROBABILITY;
-            let windowColor;
-            if (style === 'brick') {
-                windowColor = lit
-                    ? '#ffd58a'
-                    : '#351b20';
-            }
-            else {
-                windowColor = lit
-                    ? '#ffe6a1'
-                    : '#071a2c';
-            }
-            polygon(group, [p1, p2, p3, p4], lit ? 'city-window city-window-lit' : 'city-window city-window-dark', windowColor, style === 'brick'
-                ? '#24151a'
-                : '#020a13', style === 'glass' ? 0.8 : 0.45);
+            const lit = random(`${seed}-${row}-${col}`) <
+                LIT_WINDOW_PROBABILITY;
+            const color = style === 'brick'
+                ? (lit ? '#ffd18a' : '#321a20')
+                : (lit ? '#ffe9ad' : '#071b2c');
+            polygon(group, [p1, p2, p3, p4], lit
+                ? 'city-window city-window-lit'
+                : 'city-window city-window-dark', color, '#020914', 0.4);
         }
     }
 };
-const addBuilding = (group, width, depth, height, style, seed) => {
-    const isBrick = style === 'brick';
-    const roofColor = isBrick
-        ? '#762d32'
-        : '#183b52';
-    const wallLeft = isBrick
-        ? '#67262d'
-        : '#12364e';
-    const wallRight = isBrick
-        ? '#491c25'
-        : '#092538';
+const addPrism = (group, width, depth, height, seed, style, rowsMultiplier = 1) => {
     const A = [-width, depth];
     const B = [0, depth * 2];
     const C = [width, depth];
     const D = [0, 0];
-    // Left façade.
+    const brick = style === 'brick';
+    const leftColor = brick ? '#702b32' : '#143c54';
+    const rightColor = brick ? '#4b2029' : '#0b293e';
+    const roofColor = brick ? '#a34a4d' : '#285d79';
     polygon(group, [
         A,
         B,
         [B[0], B[1] + height],
         [A[0], A[1] + height],
-    ], 'city-wall city-wall-left', wallLeft, '#020914', 0.9);
-    // Right façade.
+    ], 'city-wall city-wall-left', leftColor);
     polygon(group, [
         B,
         C,
         [C[0], C[1] + height],
         [B[0], B[1] + height],
-    ], 'city-wall city-wall-right', wallRight, '#020914', 0.9);
-    const rows = Math.max(2, Math.min(18, Math.floor(height / (style === 'tower' ? 12 : 10))));
-    // Windows on both façades.
-    addWindows(group, A, B, height, rows, `${seed}-left`, style);
-    addWindows(group, B, C, height, rows, `${seed}-right`, style);
-    // Modern glass buildings: pronounced floor bands.
-    if (!isBrick) {
+    ], 'city-wall city-wall-right', rightColor);
+    const rows = Math.max(1, Math.floor(height / (brick ? 10 : 11) * rowsMultiplier));
+    addWindows(group, A, B, height, rows, brick ? 2 : 3, `${seed}-left`, style);
+    addWindows(group, B, C, height, rows, brick ? 2 : 3, `${seed}-right`, style);
+    if (!brick) {
         for (let row = 0; row <= rows; row++) {
-            const floorY = height * (row / rows);
-            group.append('line')
-                .attr('x1', A[0])
-                .attr('y1', A[1] + floorY)
-                .attr('x2', B[0])
-                .attr('y2', B[1] + floorY)
-                .attr('stroke', '#020a13')
-                .attr('stroke-width', 1.1)
-                .attr('opacity', 0.95);
-            group.append('line')
-                .attr('x1', B[0])
-                .attr('y1', B[1] + floorY)
-                .attr('x2', C[0])
-                .attr('y2', C[1] + floorY)
-                .attr('stroke', '#020a13')
-                .attr('stroke-width', 1.1)
-                .attr('opacity', 0.95);
-        }
-        // Vertical structural columns.
-        for (let col = 0; col <= 2; col++) {
-            const ratio = col / 2;
-            group.append('line')
-                .attr('x1', A[0] + (B[0] - A[0]) * ratio)
-                .attr('y1', A[1] + (B[1] - A[1]) * ratio)
-                .attr('x2', A[0] + (B[0] - A[0]) * ratio)
-                .attr('y2', A[1] + (B[1] - A[1]) * ratio + height)
-                .attr('stroke', '#020a13')
-                .attr('stroke-width', 1.2);
-            group.append('line')
-                .attr('x1', B[0] + (C[0] - B[0]) * ratio)
-                .attr('y1', B[1] + (C[1] - B[1]) * ratio)
-                .attr('x2', B[0] + (C[0] - B[0]) * ratio)
-                .attr('y2', B[1] + (C[1] - B[1]) * ratio + height)
-                .attr('stroke', '#020a13')
-                .attr('stroke-width', 1.2);
+            const y = height * row / rows;
+            line(group, [A[0], A[1] + y], [B[0], B[1] + y], '#020a13', 1);
+            line(group, [B[0], B[1] + y], [C[0], C[1] + y], '#020a13', 1);
         }
     }
-    // Rooftop.
-    polygon(group, [D, C, B, A], 'city-roof', isBrick ? '#963d40' : '#24516b', '#020914', 1);
-    // Rooftop equipment on selected modern buildings.
-    if (!isBrick && height > 65) {
-        const antennaHeight = Math.min(14, height * 0.12);
-        group.append('line')
-            .attr('x1', 0)
-            .attr('y1', 0)
-            .attr('x2', 0)
-            .attr('y2', -antennaHeight)
-            .attr('stroke', '#a9d9ed')
-            .attr('stroke-width', 1.5);
-    }
-    // Signature tower: lightning conductor and roof beacon.
-    if (style === 'tower') {
-        const rodHeight = 58;
-        group.append('line')
-            .attr('x1', 0)
-            .attr('y1', 0)
-            .attr('x2', 0)
-            .attr('y2', -rodHeight)
-            .attr('stroke', '#d8f3ff')
-            .attr('stroke-width', 2.2);
-        group.append('line')
-            .attr('x1', -5)
-            .attr('y1', -rodHeight + 9)
-            .attr('x2', 5)
-            .attr('y2', -rodHeight + 9)
-            .attr('stroke', '#d8f3ff')
-            .attr('stroke-width', 1.4);
-        group.append('circle')
-            .attr('cx', 0)
-            .attr('cy', -rodHeight)
-            .attr('r', 3.2)
-            .attr('fill', '#fff4bd')
-            .attr('stroke', '#d7f5ff')
-            .attr('stroke-width', 1);
-    }
-    // Old buildings get subtle rooftop parapets.
-    if (isBrick) {
-        group.append('line')
-            .attr('x1', A[0])
-            .attr('y1', A[1])
-            .attr('x2', B[0])
-            .attr('y2', B[1])
-            .attr('stroke', '#bd6260')
-            .attr('stroke-width', 1.5);
-        group.append('line')
-            .attr('x1', B[0])
-            .attr('y1', B[1])
-            .attr('x2', C[0])
-            .attr('y2', C[1])
-            .attr('stroke', '#a34c4e')
-            .attr('stroke-width', 1.5);
+    polygon(group, [D, C, B, A], 'city-roof', roofColor);
+};
+// ---------------------------------------------------------
+// FAMILY 1: LANDMARK GLASS SKYSCRAPERS
+// ---------------------------------------------------------
+const addNeedleTower = (group, width, depth, height, seed) => {
+    addPrism(group, width, depth, height, seed, 'glass', 1.2);
+    line(group, [0, 0], [0, -height * 0.35], '#d9f4ff', 2);
+    line(group, [-3, -height * 0.28], [3, -height * 0.28], '#d9f4ff', 1.5);
+    group.append('circle')
+        .attr('cx', 0)
+        .attr('cy', -height * 0.35)
+        .attr('r', 2.5)
+        .attr('fill', '#fff2b0');
+};
+const addTaperedTower = (group, width, depth, height, seed) => {
+    const levels = 5;
+    for (let i = 0; i < levels; i++) {
+        const ratio = 1 - i * 0.105;
+        const layer = group.append('g')
+            .attr('transform', `translate(0,${util.toFixed(-height * i / levels)})`);
+        const layerHeight = height / levels + 1;
+        addPrism(layer, width * ratio, depth * ratio, layerHeight, `${seed}-${i}`, 'glass');
     }
 };
+const addSetbackTower = (group, width, depth, height, seed) => {
+    const segments = 4;
+    for (let i = 0; i < segments; i++) {
+        const ratio = 1 - i * 0.17;
+        const segment = group.append('g')
+            .attr('transform', `translate(0,${util.toFixed(-height * i / segments)})`);
+        addPrism(segment, width * ratio, depth * ratio, height / segments + 1, `${seed}-${i}`, 'glass');
+    }
+};
+// ---------------------------------------------------------
+// FAMILY 2: CONTEMPORARY GLASS BUILDINGS
+// ---------------------------------------------------------
+const addGridTower = (group, width, depth, height, seed) => {
+    addPrism(group, width, depth, height, seed, 'glass');
+    const A = [-width, depth];
+    const B = [0, depth * 2];
+    const C = [width, depth];
+    for (let i = 0; i <= 4; i++) {
+        const t = i / 4;
+        line(group, [
+            A[0] + (B[0] - A[0]) * t,
+            A[1] + (B[1] - A[1]) * t,
+        ], [
+            A[0] + (B[0] - A[0]) * t,
+            A[1] + (B[1] - A[1]) * t + height,
+        ], '#010812', 1.3);
+        line(group, [
+            B[0] + (C[0] - B[0]) * t,
+            B[1] + (C[1] - B[1]) * t,
+        ], [
+            B[0] + (C[0] - B[0]) * t,
+            B[1] + (C[1] - B[1]) * t + height,
+        ], '#010812', 1.3);
+    }
+};
+const addTwinTower = (group, width, depth, height, seed) => {
+    addPrism(group, width * 0.55, depth * 0.55, height, `${seed}-left`, 'glass');
+    const second = group.append('g')
+        .attr('transform', `translate(${util.toFixed(width * 0.95)},${util.toFixed(depth * 0.3)})`);
+    addPrism(second, width * 0.55, depth * 0.55, height * 0.82, `${seed}-right`, 'glass');
+    polygon(group, [
+        [-width * 0.35, depth * 0.8],
+        [width * 1.3, depth * 1.3],
+        [width * 1.3, depth * 1.3 + 4],
+        [-width * 0.35, depth * 0.8 + 4],
+    ], 'city-connector', '#1c4a64');
+};
+const addCantileverTower = (group, width, depth, height, seed) => {
+    addPrism(group, width * 0.7, depth * 0.7, height * 0.45, `${seed}-base`, 'glass');
+    const upper = group.append('g')
+        .attr('transform', `translate(${util.toFixed(width * 0.5)},${util.toFixed(-height * 0.45)})`);
+    addPrism(upper, width * 1.15, depth * 1.15, height * 0.55, `${seed}-upper`, 'glass');
+};
+// ---------------------------------------------------------
+// FAMILY 3: HISTORIC RED-BRICK BUILDINGS
+// ---------------------------------------------------------
+const addBrickWarehouse = (group, width, depth, height, seed) => {
+    addPrism(group, width * 1.15, depth * 1.15, height * 0.7, seed, 'brick', 1.1);
+    // Industrial rooftop structure.
+    const roofUnit = group.append('g')
+        .attr('transform', 'translate(0,-3)');
+    polygon(roofUnit, [
+        [-width * 0.35, depth * 0.4],
+        [0, depth * 0.8],
+        [0, depth * 0.8 - 7],
+        [-width * 0.35, depth * 0.4 - 7],
+    ], 'city-rooftop', '#51232a');
+};
+const addSteppedBrick = (group, width, depth, height, seed) => {
+    const sections = 3;
+    for (let i = 0; i < sections; i++) {
+        const ratio = 1 - i * 0.22;
+        const section = group.append('g')
+            .attr('transform', `translate(0,${util.toFixed(-height * i / sections)})`);
+        addPrism(section, width * ratio, depth * ratio, height / sections + 1, `${seed}-${i}`, 'brick');
+    }
+};
+const addMansardBuilding = (group, width, depth, height, seed) => {
+    addPrism(group, width, depth, height * 0.72, seed, 'brick');
+    const roofY = -height * 0.72;
+    polygon(group, [
+        [-width, depth],
+        [0, depth * 2],
+        [0, depth * 2 + height * 0.25],
+        [-width, depth + height * 0.25],
+    ], 'city-mansard', '#43212b');
+    polygon(group, [
+        [0, depth * 2],
+        [width, depth],
+        [width, depth + height * 0.25],
+        [0, depth * 2 + height * 0.25],
+    ], 'city-mansard', '#5a2630');
+    line(group, [0, roofY], [0, roofY - 3], '#d28c69', 1);
+};
+// ---------------------------------------------------------
+// BUILDING DISPATCHER
+// ---------------------------------------------------------
+const renderBuilding = (group, style, width, depth, height, seed) => {
+    switch (style) {
+        case 'needle':
+            addNeedleTower(group, width, depth, height, seed);
+            break;
+        case 'tapered':
+            addTaperedTower(group, width, depth, height, seed);
+            break;
+        case 'setback':
+            addSetbackTower(group, width, depth, height, seed);
+            break;
+        case 'grid':
+            addGridTower(group, width, depth, height, seed);
+            break;
+        case 'twin':
+            addTwinTower(group, width, depth, height, seed);
+            break;
+        case 'cantilever':
+            addCantileverTower(group, width, depth, height, seed);
+            break;
+        case 'warehouse':
+            addBrickWarehouse(group, width, depth, height, seed);
+            break;
+        case 'stepped':
+            addSteppedBrick(group, width, depth, height, seed);
+            break;
+        case 'mansard':
+            addMansardBuilding(group, width, depth, height, seed);
+            break;
+    }
+};
+// ---------------------------------------------------------
+// MAIN CITY GENERATOR
+// ---------------------------------------------------------
 const createCityContrib = (svg, userInfo, x, y, width, height, settings, isForcedAnimation = false) => {
     const calendar = userInfo.contributionCalendar;
-    if (calendar.length === 0) {
+    if (calendar.length === 0)
         return;
-    }
+    // Find the highest daily contribution count.
+    const maximum = Math.max(0, ...calendar.map((day) => day.contributionCount));
+    if (maximum === 0)
+        return;
     const firstDate = calendar[0].date;
     const sundayOfFirstWeek = toEpochDays(firstDate) - firstDate.getUTCDay();
-    const weekcount = Math.ceil((calendar.length +
-        firstDate.getUTCDay()) / 7);
+    const weekcount = Math.ceil((calendar.length + firstDate.getUTCDay()) / 7);
     const dx = width / 64;
     const dy = dx * Math.tan(ANGLE * ((2 * Math.PI) / 360));
-    const buildingWidth = dx * 0.9;
-    const buildingDepth = dy * 0.9;
     const offsetX = x + dx * 7;
     const offsetY = y + height - (weekcount + 7) * dy;
     const city = svg.append('g')
         .attr('class', 'contribution-city');
-    const towerIndex = Math.floor(calendar.length * TOWER_INDEX_RATIO);
-    const glassEndIndex = Math.min(calendar.length, towerIndex +
-        Math.floor(calendar.length * GLASS_DISTRICT_RATIO));
-    calendar.forEach((cal, index) => {
-        const week = Math.floor((toEpochDays(cal.date) -
+    calendar.forEach((day, index) => {
+        const percentage = Math.max(0, Math.min(100, (day.contributionCount / maximum) * 100));
+        const week = Math.floor((toEpochDays(day.date) -
             sundayOfFirstWeek) / 7);
-        const dayOfWeek = cal.date.getUTCDay();
+        const dayOfWeek = day.date.getUTCDay();
         const baseX = offsetX + (week - dayOfWeek) * dx;
         const baseY = offsetY + (week + dayOfWeek) * dy;
-        const level = Math.max(0, Math.min(4, cal.contributionLevel));
-        const isTower = index === towerIndex;
-        let style;
-        if (isTower) {
-            style = 'tower';
-        }
-        else if (index < towerIndex ||
-            index <= glassEndIndex) {
-            style = 'glass';
-        }
-        else {
-            style = 'brick';
-        }
-        const normalHeight = Math.log10(cal.contributionCount / 20 + 1) * 144 + 3;
-        const buildingHeight = isTower
-            ? 330
-            : Math.max(12, normalHeight * (style === 'brick' ? 0.82 : 1));
-        const actualWidth = isTower
-            ? buildingWidth * 2.8
-            : buildingWidth;
-        const actualDepth = isTower
-            ? buildingDepth * 2.8
-            : buildingDepth;
+        const category = getCategory(percentage);
+        const seed = util.toIsoDate(day.date);
         const building = city.append('g')
-            .attr('transform', `translate(
-                    ${util.toFixed(baseX)}
-                    ${util.toFixed(baseY - buildingHeight)}
-                )`)
-            .attr('class', `city-building city-building-${style}`);
-        // Empty days remain as dark city plots.
-        if (!isTower &&
-            (level === 0 || cal.contributionCount === 0)) {
+            .attr('class', `city-day city-category-${category}`)
+            .attr('data-contribution-percent', util.toFixed(percentage));
+        // Position each structure in the existing isometric grid.
+        const buildingHeight = getBuildingHeight(percentage);
+        const buildingWidth = dx * (category === 'landmark' ? 1.05 : 0.9);
+        const buildingDepth = dy * 0.9;
+        building.attr('transform', `translate(
+                ${util.toFixed(baseX)}
+                ${util.toFixed(baseY - buildingHeight)}
+            )`);
+        if (day.contributionCount === 0) {
             polygon(building, [
                 [0, 0],
-                [actualWidth, actualDepth],
-                [0, actualDepth * 2],
-                [-actualWidth, actualDepth],
+                [buildingWidth, buildingDepth],
+                [0, buildingDepth * 2],
+                [-buildingWidth, buildingDepth],
             ], 'city-empty-lot', '#101c2a', '#344253', 0.5);
             return;
         }
-        // Contribution intensity subtly influences building brightness.
-        const seed = util.toIsoDate(cal.date);
+        const style = selectBuildingType(index, day.date);
+        building.classed(`city-style-${style}`, true);
         if (settings.growingAnimation || isForcedAnimation) {
             building.append('animateTransform')
                 .attr('attributeName', 'transform')
@@ -716,7 +779,7 @@ const createCityContrib = (svg, userInfo, x, y, width, height, settings, isForce
                 .attr('repeatCount', '1')
                 .attr('fill', 'freeze');
         }
-        addBuilding(building, actualWidth, actualDepth, buildingHeight, style, seed);
+        renderBuilding(building, style, buildingWidth, buildingDepth, buildingHeight, seed);
     });
 };
 exports.createCityContrib = createCityContrib;

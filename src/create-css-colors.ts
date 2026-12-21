@@ -58,73 +58,108 @@ const createColors = (settings: type.Settings): string => {
         'transform-origin: center bottom;',
         '}',
 
+        // -------------------------------------------------
+        // NIGHT-TIME STREET AND GROUND
+        // -------------------------------------------------
+
         '.city-ground-tile {',
-        'stroke: #53677a;',
+        'fill: #101d2b;',
+        'stroke: #53697d;',
         'stroke-width: 0.65px;',
         '}',
 
         '.city-foundation {',
-        'stroke: #91a5b6;',
-        'stroke-width: 0.7px;',
+        'fill: #203346;',
+        'stroke: #8da3b4;',
+        'stroke-width: 0.65px;',
         '}',
 
         // -------------------------------------------------
-        // NIGHT GLASS
+        // CLASSIC GLASS BUILDINGS
         // -------------------------------------------------
 
-        '.city-wall-left {',
+        '.city-glass-left {',
         'fill: #17445b;',
         'stroke: #071522;',
         'stroke-width: 0.65px;',
         '}',
 
-        '.city-wall-right {',
-        'fill: #0b2c40;',
+        '.city-glass-right {',
+        'fill: #0b2b40;',
         'stroke: #030e19;',
         'stroke-width: 0.65px;',
         '}',
+
+        '.city-category-classic-glass .city-glass-left {',
+        'fill: #17445b;',
+        '}',
+
+        '.city-category-classic-glass .city-glass-right {',
+        'fill: #0b2b40;',
+        '}',
+
+        // -------------------------------------------------
+        // MODERN REFLECTIVE GLASS
+        // -------------------------------------------------
+
+        '.city-category-modern-glass .city-glass-left {',
+        'fill: #164d6b;',
+        'stroke: #173c50;',
+        'stroke-width: 0.5px;',
+        '}',
+
+        '.city-category-modern-glass .city-glass-right {',
+        'fill: #0a344f;',
+        'stroke: #071d30;',
+        'stroke-width: 0.5px;',
+        '}',
+
+        '.city-category-modern-glass .city-roof {',
+        'fill: #3985a5;',
+        'stroke: #a2d6eb;',
+        'stroke-width: 0.8px;',
+        '}',
+
+        // Subtle reflections on modern glass.
+        '.city-category-modern-glass .city-window {',
+        'stroke: #477e98;',
+        'stroke-width: 0.3px;',
+        '}',
+
+        '.city-category-modern-glass .city-window-lit {',
+        'filter: brightness(1.15);',
+        '}',
+
+        // -------------------------------------------------
+        // WINDOW LIGHTING
+        // -------------------------------------------------
 
         '.city-window {',
         'stroke-linejoin: round;',
         '}',
 
         '.city-window-lit {',
-        'filter: brightness(1.08);',
+        'opacity: 1;',
         '}',
 
         '.city-window-dark {',
-        'opacity: 0.96;',
+        'opacity: 0.97;',
         '}',
 
-        '.city-roof {',
-        'stroke-width: 0.75px;',
-        'stroke-linejoin: round;',
+        '.city-category-classic-glass .city-window-lit {',
+        'fill: #ffe5a8;',
         '}',
 
-        '.city-glass-roof {',
-        'fill: #3981a0;',
-        'stroke: #a5d8ec;',
-        '}',
-
-        // Reflective blue glass.
-        '.city-category-old-glass .city-wall-left {',
-        'fill: #17445b;',
-        '}',
-
-        '.city-category-old-glass .city-wall-right {',
-        'fill: #0b2c40;',
-        '}',
-
-        '.city-category-modern-glass .city-wall-left {',
-        'fill: #164d6a;',
-        '}',
-
-        '.city-category-modern-glass .city-wall-right {',
-        'fill: #0b344e;',
+        '.city-category-classic-glass .city-window-dark {',
+        'fill: #102c40;',
         '}',
 
         '.city-category-modern-glass .city-window-lit {',
-        'filter: brightness(1.18);',
+        'fill: #fff0c4;',
+        '}',
+
+        '.city-category-modern-glass .city-window-dark {',
+        'fill: #09263b;',
         '}',
 
         // -------------------------------------------------
@@ -132,60 +167,72 @@ const createColors = (settings: type.Settings): string => {
         // -------------------------------------------------
 
         '.city-brick-left {',
-        'fill: #78343c;',
+        'fill: #79353c;',
         'stroke: #26151c;',
+        'stroke-width: 0.65px;',
         '}',
 
         '.city-brick-right {',
         'fill: #51232d;',
         'stroke: #1b1017;',
+        'stroke-width: 0.65px;',
         '}',
 
-        '.city-brick-roof {',
-        'fill: #a34e50;',
-        'stroke: #351b23;',
+        '.city-category-brick .city-brick-left {',
+        'fill: #79353c;',
         '}',
 
-        '.city-category-brick .city-wall-left {',
-        'fill: #78343c;',
-        '}',
-
-        '.city-category-brick .city-wall-right {',
+        '.city-category-brick .city-brick-right {',
         'fill: #51232d;',
         '}',
 
         '.city-category-brick .city-window-lit {',
-        'fill: #ffcf83;',
+        'fill: #ffd28c;',
         '}',
 
         '.city-category-brick .city-window-dark {',
-        'fill: #351b23;',
+        'fill: #351b22;',
         '}',
 
-        '.city-mansard {',
-        'stroke: #c17a67;',
+        '.city-category-brick .city-roof {',
+        'fill: #a44f50;',
+        'stroke: #351b23;',
+        '}',
+
+        // Brick roof and water tank.
+        '.city-mansard-left {',
+        'fill: #49242b;',
+        'stroke: #b46b60;',
+        'stroke-width: 0.65px;',
+        '}',
+
+        '.city-mansard-right {',
+        'fill: #612d34;',
+        'stroke: #9b514c;',
         'stroke-width: 0.65px;',
         '}',
 
         '.city-water-tank {',
-        'stroke: #d29b77;',
-        'stroke-width: 0.65px;',
+        'stroke: #bd8970;',
+        'stroke-width: 0.6px;',
         '}',
 
         // -------------------------------------------------
-        // ARCHITECTURAL DETAILS
+        // ROOFS AND ARCHITECTURAL DETAILS
         // -------------------------------------------------
+
+        '.city-roof {',
+        'stroke-linejoin: round;',
+        '}',
 
         '.city-skybridge {',
-        'stroke: #a8d9ed;',
-        'stroke-width: 0.5px;',
+        'stroke: #8bc3d9;',
+        'stroke-width: 0.7px;',
         '}',
 
-        '.city-art-deco-crown {',
-        'fill: #b28a4b;',
-        'stroke: #e9c57a;',
-        'stroke-width: 0.8px;',
-        '}',
+        // -------------------------------------------------
+        // INTERACTION
+        // -------------------------------------------------
 
         '.city-day:hover {',
         'filter: brightness(1.08);',

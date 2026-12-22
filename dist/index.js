@@ -2385,7 +2385,7 @@ const createRadarContrib = (svg, userInfo, x, y, width, height, settings, isForc
             .attr('x2', (d, i) => posX(j + 1, i + 1))
             .attr('y2', (d, i) => posY(j + 1, i + 1))
             .attr('class', 'moon-grid stroke-weak')
-            .style('stroke', '#788477')
+            .style('stroke', '#171717')
             .style('stroke-dasharray', '4 4')
             .style('stroke-width', '1px')
             .style('opacity', 0.88);
@@ -2403,7 +2403,7 @@ const createRadarContrib = (svg, userInfo, x, y, width, height, settings, isForc
         .attr('x', util.toFixed(radius / 50))
         .attr('y', (d, i) => util.toFixed(-radius * ((i + 1) / levels)))
         .attr('class', 'moon-scale-label fill-weak')
-        .style('fill', '#ffd45c')
+        .style('fill', '#0d0a02')
         .style('stroke', '#27313a')
         .style('stroke-width', '0.8px')
         .style('paint-order', 'stroke')

@@ -2197,21 +2197,21 @@ const createRadarContrib = (svg, userInfo, x, y, width, height, settings, isForc
         .append('g')
         .attr('class', 'moon-radar')
         .attr('transform', `translate(${util.toFixed(x + cx)}, ${util.toFixed(y + cy)})`);
-    // Moon lighting gradients: subtle grey variation gives the surface
-    // depth while keeping the chart readable over the lunar texture.
-    const defs = group.append('defs');
-    const moonGradient = defs.append('radialGradient')
-        .attr('id', 'radar-moon-surface')
-        .attr('cx', '34%').attr('cy', '28%').attr('r', '78%');
-    moonGradient.append('stop').attr('offset', '0%').attr('stop-color', '#fffef2');
-    moonGradient.append('stop').attr('offset', '48%').attr('stop-color', '#e6e3d8');
-    moonGradient.append('stop').attr('offset', '82%').attr('stop-color', '#c5c5bf');
-    moonGradient.append('stop').attr('offset', '100%').attr('stop-color', '#92979a');
-    const craterGradient = defs.append('radialGradient')
-        .attr('id', 'radar-moon-crater');
-    craterGradient.append('stop').attr('offset', '0%').attr('stop-color', '#858987');
-    craterGradient.append('stop').attr('offset', '70%').attr('stop-color', '#b7bab5');
-    craterGradient.append('stop').attr('offset', '100%').attr('stop-color', '#f4f2e8');
+    // // Moon lighting gradients: subtle grey variation gives the surface
+    // // depth while keeping the chart readable over the lunar texture.
+    // const defs = group.append('defs');
+    // const moonGradient = defs.append('radialGradient')
+    //     .attr('id', 'radar-moon-surface')
+    //     .attr('cx', '34%').attr('cy', '28%').attr('r', '78%');
+    // moonGradient.append('stop').attr('offset', '0%').attr('stop-color', '#fffef2');
+    // moonGradient.append('stop').attr('offset', '48%').attr('stop-color', '#e6e3d8');
+    // moonGradient.append('stop').attr('offset', '82%').attr('stop-color', '#c5c5bf');
+    // moonGradient.append('stop').attr('offset', '100%').attr('stop-color', '#92979a');
+    // const craterGradient = defs.append('radialGradient')
+    //     .attr('id', 'radar-moon-crater');
+    // craterGradient.append('stop').attr('offset', '0%').attr('stop-color', '#858987');
+    // craterGradient.append('stop').attr('offset', '70%').attr('stop-color', '#b7bab5');
+    // craterGradient.append('stop').attr('offset', '100%').attr('stop-color', '#f4f2e8');
     // Cartoon moon shadow and body. These are decorative background layers;
     // the radar's original scale geometry and contribution values are untouched.
     group
@@ -2237,69 +2237,69 @@ const createRadarContrib = (svg, userInfo, x, y, width, height, settings, isForc
         .attr('width', radius * 2.30)
         .attr('height', radius * 2.30)
         .attr('preserveAspectRatio', 'xMidYMid meet');
-    // A soft crescent-like highlight makes the moon read as a rounded cartoon
-    // illustration without adding another chart layer or changing its layout.
-    group
-        .append('ellipse')
-        .attr('class', 'moon-surface-highlight')
-        .attr('cx', util.toFixed(-radius * 0.23))
-        .attr('cy', util.toFixed(-radius * 0.30))
-        .attr('rx', util.toFixed(radius * 0.55))
-        .attr('ry', util.toFixed(radius * 0.39))
-        .attr('transform', 'rotate(-28)')
-        .style('fill', '#fff9e8')
-        .style('opacity', 0.30);
-    // Deterministic pseudo-random craters create natural variation without
-    // changing from one render to the next. Every crater stays inside the disc.
-    let craterSeed = 731;
-    const random = () => {
-        craterSeed = (craterSeed * 9301 + 49297) % 233280;
-        return craterSeed / 233280;
-    };
-    const craterLayer = group.append('g').attr('class', 'moon-craters');
-    const craterCount = 34;
-    for (let i = 0; i < craterCount; i++) {
-        const angle = random() * Math.PI * 2;
-        const distance = Math.sqrt(random()) * 0.86;
-        const craterRadius = (0.018 + random() * 0.075) * radius;
-        const craterX = Math.cos(angle) * distance * radius;
-        const craterY = Math.sin(angle) * distance * radius;
-        const craterGroup = craterLayer.append('g')
-            .attr('transform', `translate(${util.toFixed(craterX)}, ${util.toFixed(craterY)}) rotate(${util.toFixed(random() * 360)})`);
-        craterGroup.append('ellipse')
-            .attr('rx', util.toFixed(craterRadius * (0.78 + random() * 0.42)))
-            .attr('ry', util.toFixed(craterRadius * (0.52 + random() * 0.30)))
-            .attr('class', 'moon-crater')
-            .style('fill', 'url(#radar-moon-crater)')
-            .style('stroke', '#898d89')
-            .style('stroke-width', `${util.toFixed(Math.max(0.7, radius / 240))}px`)
-            .style('opacity', 0.72 + random() * 0.25);
-        craterGroup.append('path')
-            .attr('d', `M ${util.toFixed(-craterRadius * 0.62)} 0 Q 0 ${util.toFixed(-craterRadius * 0.72)} ${util.toFixed(craterRadius * 0.58)} ${util.toFixed(-craterRadius * 0.12)}`)
-            .style('fill', 'none')
-            .style('stroke', '#fffef4')
-            .style('stroke-width', `${util.toFixed(Math.max(0.8, radius / 210))}px`)
-            .style('stroke-linecap', 'round')
-            .style('opacity', 0.72);
-    }
-    // A few broad, low-contrast lunar maria add irregular surface colour.
-    const maria = [
-        { x: -0.43, y: -0.30, rx: 0.24, ry: 0.13, rotate: -24 },
-        { x: 0.38, y: -0.40, rx: 0.19, ry: 0.12, rotate: 18 },
-        { x: -0.12, y: 0.48, rx: 0.27, ry: 0.12, rotate: 12 },
-        { x: 0.48, y: 0.28, rx: 0.17, ry: 0.10, rotate: -32 },
-    ];
-    const mariaLayer = group.append('g').attr('class', 'moon-maria');
-    maria.forEach((patch) => {
-        mariaLayer.append('ellipse')
-            .attr('cx', util.toFixed(patch.x * radius))
-            .attr('cy', util.toFixed(patch.y * radius))
-            .attr('rx', util.toFixed(patch.rx * radius))
-            .attr('ry', util.toFixed(patch.ry * radius))
-            .attr('transform', `rotate(${patch.rotate} ${util.toFixed(patch.x * radius)} ${util.toFixed(patch.y * radius)})`)
-            .style('fill', '#aeb2ae')
-            .style('opacity', 0.20);
-    });
+    // // A soft crescent-like highlight makes the moon read as a rounded cartoon
+    // // illustration without adding another chart layer or changing its layout.
+    // group
+    //     .append('ellipse')
+    //     .attr('class', 'moon-surface-highlight')
+    //     .attr('cx', util.toFixed(-radius * 0.23))
+    //     .attr('cy', util.toFixed(-radius * 0.30))
+    //     .attr('rx', util.toFixed(radius * 0.55))
+    //     .attr('ry', util.toFixed(radius * 0.39))
+    //     .attr('transform', 'rotate(-28)')
+    //     .style('fill', '#fff9e8')
+    //     .style('opacity', 0.30);
+    // // Deterministic pseudo-random craters create natural variation without
+    // // changing from one render to the next. Every crater stays inside the disc.
+    // let craterSeed = 731;
+    // const random = (): number => {
+    //     craterSeed = (craterSeed * 9301 + 49297) % 233280;
+    //     return craterSeed / 233280;
+    // };
+    // const craterLayer = group.append('g').attr('class', 'moon-craters');
+    // const craterCount = 34;
+    // for (let i = 0; i < craterCount; i++) {
+    //     const angle = random() * Math.PI * 2;
+    //     const distance = Math.sqrt(random()) * 0.86;
+    //     const craterRadius = (0.018 + random() * 0.075) * radius;
+    //     const craterX = Math.cos(angle) * distance * radius;
+    //     const craterY = Math.sin(angle) * distance * radius;
+    //     const craterGroup = craterLayer.append('g')
+    //         .attr('transform', `translate(${util.toFixed(craterX)}, ${util.toFixed(craterY)}) rotate(${util.toFixed(random() * 360)})`);
+    //     craterGroup.append('ellipse')
+    //         .attr('rx', util.toFixed(craterRadius * (0.78 + random() * 0.42)))
+    //         .attr('ry', util.toFixed(craterRadius * (0.52 + random() * 0.30)))
+    //         .attr('class', 'moon-crater')
+    //         .style('fill', 'url(#radar-moon-crater)')
+    //         .style('stroke', '#898d89')
+    //         .style('stroke-width', `${util.toFixed(Math.max(0.7, radius / 240))}px`)
+    //         .style('opacity', 0.72 + random() * 0.25);
+    //     craterGroup.append('path')
+    //         .attr('d', `M ${util.toFixed(-craterRadius * 0.62)} 0 Q 0 ${util.toFixed(-craterRadius * 0.72)} ${util.toFixed(craterRadius * 0.58)} ${util.toFixed(-craterRadius * 0.12)}`)
+    //         .style('fill', 'none')
+    //         .style('stroke', '#fffef4')
+    //         .style('stroke-width', `${util.toFixed(Math.max(0.8, radius / 210))}px`)
+    //         .style('stroke-linecap', 'round')
+    //         .style('opacity', 0.72);
+    // }
+    // // A few broad, low-contrast lunar maria add irregular surface colour.
+    // const maria = [
+    //     { x: -0.43, y: -0.30, rx: 0.24, ry: 0.13, rotate: -24 },
+    //     { x: 0.38, y: -0.40, rx: 0.19, ry: 0.12, rotate: 18 },
+    //     { x: -0.12, y: 0.48, rx: 0.27, ry: 0.12, rotate: 12 },
+    //     { x: 0.48, y: 0.28, rx: 0.17, ry: 0.10, rotate: -32 },
+    // ];
+    // const mariaLayer = group.append('g').attr('class', 'moon-maria');
+    // maria.forEach((patch) => {
+    //     mariaLayer.append('ellipse')
+    //         .attr('cx', util.toFixed(patch.x * radius))
+    //         .attr('cy', util.toFixed(patch.y * radius))
+    //         .attr('rx', util.toFixed(patch.rx * radius))
+    //         .attr('ry', util.toFixed(patch.ry * radius))
+    //         .attr('transform', `rotate(${patch.rotate} ${util.toFixed(patch.x * radius)} ${util.toFixed(patch.y * radius)})`)
+    //         .style('fill', '#aeb2ae')
+    //         .style('opacity', 0.20);
+    // });
     // Contribution territory: the polygon still uses the exact five values
     // and the original logarithmic scale. Its translucent gold fill allows
     // the lunar craters to remain visible beneath the conquered area.
@@ -2329,40 +2329,46 @@ const createRadarContrib = (svg, userInfo, x, y, width, height, settings, isForc
             .attr('dur', '3s')
             .attr('repeatCount', '1');
     }
-    // Small friendly face: eyes and a curved smile sit on top of the map,
-    // giving the lunar surface a playful cartoon identity.
-    const face = group
-        .append('g')
-        .attr('class', 'moon-face')
-        .attr('transform', `translate(${util.toFixed(radius * 0.24)}, ${util.toFixed(-radius * 0.22)})`);
-    face.append('circle')
-        .attr('cx', util.toFixed(-radius * 0.075))
-        .attr('cy', util.toFixed(-radius * 0.025))
-        .attr('r', util.toFixed(radius * 0.018))
-        .style('fill', '#4c4b43');
-    face.append('circle')
-        .attr('cx', util.toFixed(radius * 0.075))
-        .attr('cy', util.toFixed(-radius * 0.025))
-        .attr('r', util.toFixed(radius * 0.018))
-        .style('fill', '#4c4b43');
-    face.append('path')
-        .attr('d', `M ${util.toFixed(-radius * 0.065)} ${util.toFixed(radius * 0.045)} Q 0 ${util.toFixed(radius * 0.12)} ${util.toFixed(radius * 0.07)} ${util.toFixed(radius * 0.045)}`)
-        .style('fill', 'none')
-        .style('stroke', '#75604b')
-        .style('stroke-width', `${util.toFixed(radius / 95)}px`)
-        .style('stroke-linecap', 'round');
-    face.append('circle')
-        .attr('cx', util.toFixed(-radius * 0.13))
-        .attr('cy', util.toFixed(radius * 0.035))
-        .attr('r', util.toFixed(radius * 0.025))
-        .style('fill', '#d99b89')
-        .style('opacity', 0.50);
-    face.append('circle')
-        .attr('cx', util.toFixed(radius * 0.13))
-        .attr('cy', util.toFixed(radius * 0.035))
-        .attr('r', util.toFixed(radius * 0.025))
-        .style('fill', '#d99b89')
-        .style('opacity', 0.50);
+    // // Small friendly face: eyes and a curved smile sit on top of the map,
+    // // giving the lunar surface a playful cartoon identity.
+    // const face = group
+    //     .append('g')
+    //     .attr('class', 'moon-face')
+    //     .attr(
+    //         'transform',
+    //         `translate(${util.toFixed(radius * 0.24)}, ${util.toFixed(-radius * 0.22)})`,
+    //     );
+    // face.append('circle')
+    //     .attr('cx', util.toFixed(-radius * 0.075))
+    //     .attr('cy', util.toFixed(-radius * 0.025))
+    //     .attr('r', util.toFixed(radius * 0.018))
+    //     .style('fill', '#4c4b43');
+    // face.append('circle')
+    //     .attr('cx', util.toFixed(radius * 0.075))
+    //     .attr('cy', util.toFixed(-radius * 0.025))
+    //     .attr('r', util.toFixed(radius * 0.018))
+    //     .style('fill', '#4c4b43');
+    // face.append('path')
+    //     .attr(
+    //         'd',
+    //         `M ${util.toFixed(-radius * 0.065)} ${util.toFixed(radius * 0.045)} Q 0 ${util.toFixed(radius * 0.12)} ${util.toFixed(radius * 0.07)} ${util.toFixed(radius * 0.045)}`,
+    //     )
+    //     .style('fill', 'none')
+    //     .style('stroke', '#75604b')
+    //     .style('stroke-width', `${util.toFixed(radius / 95)}px`)
+    //     .style('stroke-linecap', 'round');
+    // face.append('circle')
+    //     .attr('cx', util.toFixed(-radius * 0.13))
+    //     .attr('cy', util.toFixed(radius * 0.035))
+    //     .attr('r', util.toFixed(radius * 0.025))
+    //     .style('fill', '#d99b89')
+    //     .style('opacity', 0.50);
+    // face.append('circle')
+    //     .attr('cx', util.toFixed(radius * 0.13))
+    //     .attr('cy', util.toFixed(radius * 0.035))
+    //     .attr('r', util.toFixed(radius * 0.025))
+    //     .style('fill', '#d99b89')
+    //     .style('opacity', 0.50);
     // Preserve the original five dashed polygon demarcation rings exactly:
     // same five levels, same vertices, and same 4/4 dash pattern.
     for (let j = 0; j < levels; j++) {

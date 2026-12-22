@@ -2232,10 +2232,10 @@ const createRadarContrib = (svg, userInfo, x, y, width, height, settings, isForc
     // Render the actual moon artwork above the base disc.
     group.append('image')
         .attr('href', moonPlanetDataUri)
-        .attr('x', -radius * 1.025)
-        .attr('y', -radius * 1.025)
-        .attr('width', radius * 2.05)
-        .attr('height', radius * 2.05)
+        .attr('x', -radius * 1.175)
+        .attr('y', -radius * 1.175)
+        .attr('width', radius * 2.30)
+        .attr('height', radius * 2.30)
         .attr('preserveAspectRatio', 'xMidYMid meet');
     // A soft crescent-like highlight makes the moon read as a rounded cartoon
     // illustration without adding another chart layer or changing its layout.

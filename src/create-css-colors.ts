@@ -10,10 +10,9 @@ const createColors = (settings: type.Settings): string => {
     const cssColors: string[] = [];
 
     cssColors.push(
-        `.fill-fg { fill: ${settings.foregroundColor}; }`,
-        `.stroke-fg { stroke: ${settings.foregroundColor}; }`,
-        `.fill-bg { fill: ${settings.backgroundColor}; }`,
-        `.stroke-bg { stroke: ${settings.backgroundColor}; }`,
+        `.fill-bg { fill: #071525 !important; }`,
+        `.stroke-bg { stroke: #071525 !important; }`,
+        `svg { background-color: #071525 !important; }`,
     );
 
     if (

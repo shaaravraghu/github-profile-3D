@@ -2153,6 +2153,9 @@ var __importStar = (this && this.__importStar) || function (mod) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.createRadarContrib = void 0;
 const util = __importStar(__nccwpck_require__(71010));
+const fs_1 = __nccwpck_require__(79896);
+const path = __importStar(__nccwpck_require__(16928));
+const moonPlanetDataUri = `data:image/png;base64,${(0, fs_1.readFileSync)(path.join(__dirname, 'moon-planet.png')).toString('base64')}`;
 const rangeLabels = ['1', '10', '100', '1K', '10K'];
 const levels = rangeLabels.length;
 const radians = 2 * Math.PI;
@@ -2187,6 +2190,13 @@ const createRadarContrib = (svg, userInfo, x, y, width, height, settings, isForc
         .append('g')
         .attr('class', 'moon-radar')
         .attr('transform', `translate(${util.toFixed(x + cx)}, ${util.toFixed(y + cy)})`);
+    group.append('image')
+        .attr('href', moonPlanetDataUri)
+        .attr('x', -radius)
+        .attr('y', -radius)
+        .attr('width', radius * 2)
+        .attr('height', radius * 2)
+        .attr('preserveAspectRatio', 'xMidYMid meet');
     // Moon lighting gradients: subtle grey variation gives the surface
     // depth while keeping the chart readable over the lunar texture.
     const defs = group.append('defs');

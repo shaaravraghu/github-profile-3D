@@ -119,6 +119,37 @@ const createColors = (settings: type.Settings): string => {
             stroke-width: 0.25px;
         }
 
+        .city-park-pond {
+            fill: #071b24;
+            stroke: #6b968d;
+            stroke-width: 0.8px;
+        }
+
+        .city-park-pond-highlight {
+            fill: #153b3b;
+            stroke: #638d7c;
+            stroke-width: 0.45px;
+            opacity: 0.85;
+        }
+
+        .city-park-path-wide {
+            stroke: #b0a889;
+            stroke-width: 1.15px;
+            opacity: 0.72;
+        }
+
+        .city-park-bench {
+            stroke: #76533c;
+            stroke-width: 1.5px;
+            stroke-linecap: round;
+        }
+
+        .city-park-bench-seat {
+            stroke: #d2a779;
+            stroke-width: 0.8px;
+            stroke-linecap: round;
+        }
+
         .city-foundation {
             fill: #203346;
             stroke: #879daf;
@@ -346,6 +377,37 @@ const createColors = (settings: type.Settings): string => {
 
         .city-style-cantilever .city-modern-roof {
             filter: brightness(1.08);
+        }
+
+        /* Empire State Building: cool steel crown and Art Deco silhouette. */
+        .city-style-empire-state .city-classic-roof {
+            fill: #527d91;
+            stroke: #c0dce6;
+            stroke-width: 0.9px;
+        }
+
+        .city-empire-crown {
+            fill: #4a7182;
+            stroke: #c5dce4;
+            stroke-width: 0.9px;
+        }
+
+        .city-empire-mast-outline {
+            stroke: #061522;
+            stroke-width: 3px;
+            stroke-linecap: round;
+        }
+
+        .city-empire-mast {
+            stroke: #e7f5fa;
+            stroke-width: 1.35px;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 1px #8fd4ef);
+        }
+
+        .city-empire-mast-brace {
+            stroke: #b6d9e5;
+            stroke-width: 0.85px;
         }
     `);
 

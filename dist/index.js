@@ -2177,6 +2177,9 @@ const createRadarContrib = (svg, userInfo, x, y, width, height, settings, isForc
     const radius = (height / 2) * 0.8;
     const cx = width / 2;
     const cy = (height / 2) * 1.1;
+    const graphScale = 0.65;
+    const shiftRight = width * 0.30;
+    const shiftUp = height * 0.30;
     const isAnimate = settings.growingAnimation || isForcedAnimation;
     const commitLabel = settings.l10n ? settings.l10n.commit : 'Commit';
     const issueLabel = settings.l10n ? settings.l10n.issue : 'Issue';
@@ -2196,7 +2199,7 @@ const createRadarContrib = (svg, userInfo, x, y, width, height, settings, isForc
     const group = svg
         .append('g')
         .attr('class', 'moon-radar')
-        .attr('transform', `translate(${util.toFixed(x + cx)}, ${util.toFixed(y + cy)})`);
+        .attr('transform', `translate(${util.toFixed(x + cx + shiftRight)}, ${util.toFixed(y + cy - shiftUp)}) scale(${graphScale})`);
     // // Moon lighting gradients: subtle grey variation gives the surface
     // // depth while keeping the chart readable over the lunar texture.
     // const defs = group.append('defs');

@@ -2197,13 +2197,6 @@ const createRadarContrib = (svg, userInfo, x, y, width, height, settings, isForc
         .append('g')
         .attr('class', 'moon-radar')
         .attr('transform', `translate(${util.toFixed(x + cx)}, ${util.toFixed(y + cy)})`);
-    group.append('image')
-        .attr('href', moonPlanetDataUri)
-        .attr('x', -radius)
-        .attr('y', -radius)
-        .attr('width', radius * 2)
-        .attr('height', radius * 2)
-        .attr('preserveAspectRatio', 'xMidYMid meet');
     // Moon lighting gradients: subtle grey variation gives the surface
     // depth while keeping the chart readable over the lunar texture.
     const defs = group.append('defs');
@@ -2236,6 +2229,14 @@ const createRadarContrib = (svg, userInfo, x, y, width, height, settings, isForc
         .style('fill', 'url(#radar-moon-surface)')
         .style('stroke', '#fff5d9')
         .style('stroke-width', `${util.toFixed(radius / 65)}px`);
+    // Render the actual moon artwork above the base disc.
+    group.append('image')
+        .attr('href', moonPlanetDataUri)
+        .attr('x', -radius * 1.025)
+        .attr('y', -radius * 1.025)
+        .attr('width', radius * 2.05)
+        .attr('height', radius * 2.05)
+        .attr('preserveAspectRatio', 'xMidYMid meet');
     // A soft crescent-like highlight makes the moon read as a rounded cartoon
     // illustration without adding another chart layer or changing its layout.
     group

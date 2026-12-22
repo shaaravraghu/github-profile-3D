@@ -44,6 +44,10 @@ export const createRadarContrib = (
     const cx = width / 2;
     const cy = (height / 2) * 1.1;
 
+    const graphScale = 0.65;
+    const shiftRight = width * 0.30;
+    const shiftUp = height * 0.30;
+
     const isAnimate = settings.growingAnimation || isForcedAnimation;
 
     const commitLabel = settings.l10n ? settings.l10n.commit : 'Commit';
@@ -75,7 +79,7 @@ export const createRadarContrib = (
         .attr('class', 'moon-radar')
         .attr(
             'transform',
-            `translate(${util.toFixed(x + cx)}, ${util.toFixed(y + cy)})`,
+            `translate(${util.toFixed(x + cx + shiftRight)}, ${util.toFixed(y + cy - shiftUp)}) scale(${graphScale})`,
         );
 
     // // Moon lighting gradients: subtle grey variation gives the surface

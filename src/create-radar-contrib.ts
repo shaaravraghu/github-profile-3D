@@ -62,6 +62,14 @@ export const createRadarContrib = (
             `translate(${util.toFixed(x + cx)}, ${util.toFixed(y + cy)})`,
         );
 
+    group.append('image')
+    .attr('href', moonPlanetDataUri)
+    .attr('x', -radius)
+    .attr('y', -radius)
+    .attr('width', radius * 2)
+    .attr('height', radius * 2)
+    .attr('preserveAspectRatio', 'xMidYMid meet');
+
     // Moon lighting gradients: subtle grey variation gives the surface
     // depth while keeping the chart readable over the lunar texture.
     const defs = group.append('defs');

@@ -1,11 +1,21 @@
 import * as d3 from 'd3';
 import * as util from './utils';
 import * as type from './type';
-import { readFileSync } from 'fs';
+
+import { readFileSync, existsSync } from 'fs';
 import * as path from 'path';
 
-const moonPlanetDataUri = `data:image/png;base64,${readFileSync(
+const moonPlanetPath = [
     path.join(__dirname, 'moon-planet.png'),
+    path.join(__dirname, '..', 'src', 'moon-planet.png'),
+].find((filePath) => existsSync(filePath));
+
+if (!moonPlanetPath) {
+    throw new Error('moon-planet.png could not be found.');
+}
+
+const moonPlanetDataUri = `data:image/png;base64,${readFileSync(
+    moonPlanetPath,
 ).toString('base64')}`;
 
 const rangeLabels: ReadonlyArray<string> = ['1', '10', '100', '1K', '10K'];

@@ -2155,7 +2155,14 @@ exports.createRadarContrib = void 0;
 const util = __importStar(__nccwpck_require__(71010));
 const fs_1 = __nccwpck_require__(79896);
 const path = __importStar(__nccwpck_require__(16928));
-const moonPlanetDataUri = `data:image/png;base64,${(0, fs_1.readFileSync)(path.join(__dirname, 'moon-planet.png')).toString('base64')}`;
+const moonPlanetPath = [
+    path.join(__dirname, 'moon-planet.png'),
+    path.join(__dirname, '..', 'src', 'moon-planet.png'),
+].find((filePath) => (0, fs_1.existsSync)(filePath));
+if (!moonPlanetPath) {
+    throw new Error('moon-planet.png could not be found.');
+}
+const moonPlanetDataUri = `data:image/png;base64,${(0, fs_1.readFileSync)(moonPlanetPath).toString('base64')}`;
 const rangeLabels = ['1', '10', '100', '1K', '10K'];
 const levels = rangeLabels.length;
 const radians = 2 * Math.PI;

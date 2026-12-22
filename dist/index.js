@@ -457,41 +457,64 @@ const SCREENSHOT_WINDOW_TONES = [
     { color: '#F9D992', weight: 4 },
 ];
 const BRICK_WINDOW_TONES = [
-    { color: '#FFE18E', weight: 28 },
-    { color: '#FFF8B3', weight: 17 },
-    { color: '#FFD27B', weight: 20 },
-    { color: '#F2BD68', weight: 13 },
-    { color: '#FFE6A5', weight: 12 },
-    { color: '#F5CF83', weight: 10 },
+    { color: '#FFE18E', weight: 24 },
+    { color: '#FFF8B3', weight: 14 },
+    { color: '#FFD27B', weight: 16 },
+    { color: '#F2BD68', weight: 10 },
+    { color: '#FFE6A5', weight: 10 },
+    { color: '#F5CF83', weight: 9 },
+    { color: '#FFEC9E', weight: 6 },
+    { color: '#F8B95F', weight: 4 },
+    { color: '#FCECC6', weight: 4 },
+    { color: '#EAB45C', weight: 2 },
+    { color: '#FFF2D0', weight: 5 },
+    { color: '#EFD58B', weight: 4 },
 ];
 const GLASS_WINDOW_TONES = [
-    { color: '#FFF8B3', weight: 24 },
-    { color: '#FFE18E', weight: 27 },
-    { color: '#FFE8A7', weight: 16 },
+    { color: '#FFF8B3', weight: 18 },
+    { color: '#FFE18E', weight: 20 },
+    { color: '#FFE8A7', weight: 14 },
     { color: '#F4D58A', weight: 10 },
-    { color: '#FFF1C6', weight: 9 },
+    { color: '#FFF1C6', weight: 10 },
     { color: '#F6C96E', weight: 8 },
     { color: '#EFC16F', weight: 6 },
+    { color: '#FFEDC2', weight: 6 },
+    { color: '#FFD98A', weight: 5 },
+    { color: '#E8C275', weight: 3 },
+    { color: '#FDF6D8', weight: 4 },
+    { color: '#E7AF60', weight: 2 },
 ];
 const CLASSIC_DARK_TONES = [
+    '#091D2C',
     '#10283B',
     '#142F43',
     '#0B2437',
     '#18384A',
     '#102536',
+    '#193A50',
+    '#0B1B2A',
+    '#224357',
 ];
 const MODERN_DARK_TONES = [
+    '#061726',
     '#071C2D',
     '#0B2940',
     '#10344A',
     '#092337',
     '#102D42',
+    '#123A50',
+    '#0B2638',
+    '#173D50',
 ];
 const BRICK_DARK_TONES = [
+    '#241920',
+    '#2B151C',
     '#351B22',
     '#42212A',
     '#2C1820',
     '#4A252A',
+    '#3B252B',
+    '#5A3034',
 ];
 const DAY_MS = 86400000;
 const toEpochDays = (date) => Math.floor(date.getTime() / DAY_MS);
@@ -644,6 +667,76 @@ const drawGroundTile = (group, width, depth) => {
         [0, depth * 2],
         [-width, depth],
     ], 'city-ground-tile', '#101d2b', '#52697d', 0.65);
+};
+const drawParkTile = (group, width, depth, seed) => {
+    polygon(group, [
+        [0, 0],
+        [width, depth],
+        [0, depth * 2],
+        [-width, depth],
+    ], 'city-ground-tile city-park-ground', '#0b211e', '#36564a', 0.6);
+    // Quiet, winding park paths sit below the tree canopy.
+    const pathOffset = (random(`${seed}-park-path`) - 0.5) * depth * 0.16;
+    group.append('path')
+        .attr('class', 'city-park-path')
+        .attr('d', `M ${-width * 0.76} ${depth * 0.96} ` +
+        `Q ${-width * 0.24} ${depth + pathOffset} ${width * 0.08} ${depth * 0.92} ` +
+        `T ${width * 0.76} ${depth * 1.04}`);
+    if (random(`${seed}-park-cross-path`) > 0.48) {
+        group.append('path')
+            .attr('class', 'city-park-path city-park-path-secondary')
+            .attr('d', `M ${-width * 0.12} ${depth * 0.20} ` +
+            `Q ${-width * 0.02} ${depth * 0.72} ${width * 0.20} ${depth * 1.28}`);
+    }
+    // Small, low-profile tree crowns make the vacant plots read as parkland.
+    const treeSpots = [
+        [-width * 0.34, depth * 0.62],
+        [width * 0.32, depth * 0.65],
+        [-width * 0.28, depth * 1.36],
+        [width * 0.34, depth * 1.34],
+        [0, depth * 0.42],
+    ];
+    const treeCount = 2 + Math.floor(random(`${seed}-park-tree-count`) * 3);
+    const canopyTones = ['#12372d', '#174333', '#1b4936', '#0e3029', '#20503b'];
+    treeSpots.forEach(([baseX, baseY], index) => {
+        if (index >= treeCount)
+            return;
+        const jitterX = (random(`${seed}-tree-${index}-x`) - 0.5) * width * 0.09;
+        const jitterY = (random(`${seed}-tree-${index}-y`) - 0.5) * depth * 0.10;
+        const cx = baseX + jitterX;
+        const cy = baseY + jitterY;
+        const rx = width * (0.075 + random(`${seed}-tree-${index}-rx`) * 0.025);
+        const ry = depth * (0.12 + random(`${seed}-tree-${index}-ry`) * 0.045);
+        group.append('ellipse')
+            .attr('class', 'city-park-tree')
+            .attr('cx', cx)
+            .attr('cy', cy)
+            .attr('rx', rx)
+            .attr('ry', ry)
+            .style('fill', choose(canopyTones, `${seed}-tree-${index}-tone`));
+        group.append('ellipse')
+            .attr('class', 'city-park-tree-highlight')
+            .attr('cx', cx - rx * 0.22)
+            .attr('cy', cy - ry * 0.20)
+            .attr('rx', rx * 0.46)
+            .attr('ry', ry * 0.43);
+    });
+    // Occasional warm path lamps are intentionally subtle at this scale.
+    if (random(`${seed}-park-lamp`) > 0.34) {
+        const lampX = (random(`${seed}-park-lamp-x`) - 0.5) * width * 0.72;
+        const lampY = depth * (0.88 + random(`${seed}-park-lamp-y`) * 0.22);
+        group.append('ellipse')
+            .attr('class', 'city-park-lamp-glow')
+            .attr('cx', lampX)
+            .attr('cy', lampY)
+            .attr('rx', width * 0.075)
+            .attr('ry', depth * 0.11);
+        group.append('circle')
+            .attr('class', 'city-park-lamp')
+            .attr('cx', lampX)
+            .attr('cy', lampY)
+            .attr('r', Math.max(0.35, depth * 0.055));
+    }
 };
 const drawFoundation = (group, width, depth) => {
     polygon(group, [
@@ -853,7 +946,7 @@ const drawVolume = (group, width, depth, height, seed, material, options = {}) =
 const drawWaterTank = (group, width, depth, roofElevation) => {
     const tankWidth = width * 0.12;
     const tankDepth = depth * 0.12;
-    const tankHeight = Math.min(5, Math.max(2.5, width * 0.20));
+    const tankHeight = Math.min(3.8, Math.max(1.8, width * 0.15));
     const roofY = roofElevation - tankHeight;
     const A = [-tankWidth, tankDepth + roofY];
     const B = [0, tankDepth * 2 + roofY];
@@ -889,9 +982,9 @@ const addWarehouse = (group, width, depth, height, seed) => {
 // ---------------------------------------------------------
 const addStepped = (group, width, depth, height, seed) => {
     const sections = [
-        { ratio: 1, heightRatio: 0.48 },
-        { ratio: 0.82, heightRatio: 0.32 },
-        { ratio: 0.64, heightRatio: 0.20 },
+        { ratio: 1, heightRatio: 0.50 },
+        { ratio: 0.82, heightRatio: 0.34 },
+        { ratio: 0.64, heightRatio: 0.16 },
     ];
     let elevation = 0;
     sections.forEach((section, index) => {
@@ -904,8 +997,8 @@ const addStepped = (group, width, depth, height, seed) => {
 // BRICK TYPE 3: MANSARD
 // ---------------------------------------------------------
 const addMansard = (group, width, depth, height, seed) => {
-    const wallHeight = height * 0.78;
-    const roofHeight = height * 0.22;
+    const wallHeight = height * 0.84;
+    const roofHeight = height * 0.16;
     const roofY = -wallHeight;
     drawVolume(group, width, depth, wallHeight, seed, 'brick', { drawRoof: false });
     const eaveA = [
@@ -941,6 +1034,9 @@ const addMansard = (group, width, depth, height, seed) => {
 // ---------------------------------------------------------
 const addGrid = (group, width, depth, height, seed) => {
     drawVolume(group, width, depth, height, seed, 'classic-glass');
+    if (height >= 125) {
+        drawLightningConductor(group, 0, -height, height);
+    }
 };
 // ---------------------------------------------------------
 // CLASSIC GLASS TYPE 2: SETBACK
@@ -960,6 +1056,9 @@ const addSetback = (group, width, depth, height, seed) => {
         });
         elevation -= sectionHeight;
     });
+    if (height >= 125) {
+        drawLightningConductor(group, 0, -height, height);
+    }
 };
 // ---------------------------------------------------------
 // CLASSIC GLASS TYPE 3: TWIN TOWER
@@ -976,20 +1075,37 @@ const addTwin = (group, width, depth, height, seed) => {
     // A small bridge proportionate to the tower width.
     const bridgeY = -height * 0.48;
     line(group, [-width * 0.12, bridgeY], [width * 0.12, bridgeY + depth * 0.2], '#a5d5e8', 1.0, 'city-skybridge');
+    if (height >= 125) {
+        drawLightningConductor(group, -width * 0.48, -height, height);
+        drawLightningConductor(group, width * 0.48, depth * 0.2 - height * 0.82, height * 0.82);
+    }
+};
+const drawLightningConductor = (group, x, roofY, buildingHeight) => {
+    const conductorHeight = Math.min(13, Math.max(7, buildingHeight * 0.065));
+    const tipY = roofY - conductorHeight;
+    // Dark outline plus a bright inner rod keeps the conductor visible
+    // against both the white page and the tower's blue roof.
+    line(group, [x, roofY - 0.4], [x, tipY], '#061522', 2.5, 'city-lightning-conductor-outline');
+    line(group, [x, roofY - 0.4], [x, tipY], '#e2f6ff', 1.15, 'city-lightning-conductor');
+    line(group, [x - 1.6, roofY - 2.1], [x + 1.6, roofY - 2.1], '#9ed5e8', 0.75, 'city-antenna-brace');
+    group.append('circle')
+        .attr('class', 'city-antenna-beacon-halo')
+        .attr('cx', x)
+        .attr('cy', tipY)
+        .attr('r', 2.35);
+    group.append('circle')
+        .attr('class', 'city-antenna-beacon')
+        .attr('cx', x)
+        .attr('cy', tipY)
+        .attr('r', 1.25)
+        .attr('fill', '#fff1be');
 };
 // ---------------------------------------------------------
 // MODERN GLASS TYPE 1: NEEDLE
 // ---------------------------------------------------------
 const addNeedle = (group, width, depth, height, seed) => {
     drawVolume(group, width, depth, height, seed, 'modern-glass');
-    const conductorHeight = Math.min(7, Math.max(3, height * 0.035));
-    line(group, [0, -height], [0, -height - conductorHeight], '#c5edff', 0.8, 'city-lightning-conductor');
-    group.append('circle')
-        .attr('class', 'city-antenna-beacon')
-        .attr('cx', 0)
-        .attr('cy', -height - conductorHeight)
-        .attr('r', 1.1)
-        .attr('fill', '#fff1be');
+    drawLightningConductor(group, 0, -height, height);
 };
 // ---------------------------------------------------------
 // MODERN GLASS TYPE 2: TAPERED
@@ -1010,6 +1126,7 @@ const addTapered = (group, width, depth, height, seed) => {
         });
         elevation -= sectionHeight;
     });
+    drawLightningConductor(group, 0, -height, height);
 };
 // ---------------------------------------------------------
 // MODERN GLASS TYPE 3: CANTILEVER
@@ -1020,6 +1137,7 @@ const addCantilever = (group, width, depth, height, seed) => {
     const upper = group.append('g')
         .attr('transform', `translate(${util.toFixed(width * 0.12)},0)`);
     drawVolume(upper, width * 0.86, depth * 0.86, height - lowerHeight, `${seed}-upper`, 'modern-glass', { baseElevation: -lowerHeight });
+    drawLightningConductor(group, width * 0.12, -height, height);
 };
 // ---------------------------------------------------------
 // ARCHITECTURE DISPATCHER
@@ -1109,7 +1227,12 @@ const createCityContrib = (svg, userInfo, x, y, width, height, settings, isForce
     plots.forEach((plot) => {
         const ground = city.append('g')
             .attr('transform', `translate(${util.toFixed(plot.x)},${util.toFixed(plot.y)})`);
-        drawGroundTile(ground, tileWidth, tileDepth);
+        if (plot.day.contributionCount > 0) {
+            drawGroundTile(ground, tileWidth, tileDepth);
+        }
+        else {
+            drawParkTile(ground, tileWidth, tileDepth, plot.seed);
+        }
     });
     // Back-to-front painter's order.
     const ordered = plots
@@ -1217,6 +1340,51 @@ const createColors = (settings) => {
             fill: #101d2b;
             stroke: #52697d;
             stroke-width: 0.65px;
+        }
+
+        /* Vacant contribution plots become a subdued Central Park at night. */
+        .city-park-ground {
+            fill: #0b211e;
+            stroke: #36564a;
+            stroke-width: 0.6px;
+        }
+
+        .city-park-path {
+            fill: none;
+            stroke: #657364;
+            stroke-width: 1.05px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            opacity: 0.58;
+        }
+
+        .city-park-path-secondary {
+            stroke: #87907a;
+            stroke-width: 0.55px;
+            opacity: 0.42;
+        }
+
+        .city-park-tree {
+            fill: #153d30;
+            stroke: #315b45;
+            stroke-width: 0.35px;
+            opacity: 0.96;
+        }
+
+        .city-park-tree-highlight {
+            fill: #37684a;
+            opacity: 0.42;
+        }
+
+        .city-park-lamp-glow {
+            fill: #d6b978;
+            opacity: 0.18;
+        }
+
+        .city-park-lamp {
+            fill: #f0d18b;
+            stroke: #8c7950;
+            stroke-width: 0.25px;
         }
 
         .city-foundation {
@@ -1601,13 +1769,37 @@ const createColors = (settings) => {
             stroke-width: 1px;
         }
 
+        .city-lightning-conductor-outline {
+            stroke: #061522;
+            stroke-width: 2.5px;
+            stroke-linecap: round;
+        }
+
         .city-lightning-conductor {
-            stroke: #c5edff;
-            stroke-width: 0.8px;
+            stroke: #e2f6ff;
+            stroke-width: 1.15px;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 1px #8fd4ef);
+        }
+
+        .city-antenna-brace {
+            stroke: #9ed5e8;
+            stroke-width: 0.75px;
+            stroke-linecap: round;
+        }
+
+        .city-antenna-beacon-halo {
+            fill: none;
+            stroke: #a8e2f4;
+            stroke-width: 0.7px;
+            opacity: 0.9;
         }
 
         .city-antenna-beacon {
             fill: #fff1be;
+            stroke: #4e91ad;
+            stroke-width: 0.45px;
+            filter: drop-shadow(0 0 1.4px #fff1be);
         }
 
         .city-old-mullion {

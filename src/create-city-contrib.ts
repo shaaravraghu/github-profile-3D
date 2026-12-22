@@ -21,7 +21,8 @@ type Style =
     | 'twin'
     | 'needle'
     | 'tapered'
-    | 'cantilever';
+    | 'cantilever'
+    | 'empire-state';
 
 interface VolumeOptions {
     baseElevation?: number;
@@ -514,6 +515,96 @@ const drawParkTile = (
             .attr('cx', lampX)
             .attr('cy', lampY)
             .attr('r', Math.max(0.35, depth * 0.055));
+    }
+
+    // -----------------------------------------------------
+    // CENTRAL PARK: POND, PATHS, BENCHES AND LAMP LIGHTS
+    // -----------------------------------------------------
+
+    // A small irregular-looking pond, rendered as layered isometric ellipses.
+    if (random(`${seed}-pond`) > 0.35) {
+        const pondX = (random(`${seed}-pond-x`) - 0.5) * width * 0.55;
+        const pondY = depth * (0.72 + random(`${seed}-pond-y`) * 0.40);
+
+        group.append('ellipse')
+            .attr('class', 'city-park-pond')
+            .attr('cx', pondX)
+            .attr('cy', pondY)
+            .attr('rx', width * 0.17)
+            .attr('ry', depth * 0.19);
+
+        group.append('ellipse')
+            .attr('class', 'city-park-pond-highlight')
+            .attr('cx', pondX - width * 0.025)
+            .attr('cy', pondY - depth * 0.025)
+            .attr('rx', width * 0.105)
+            .attr('ry', depth * 0.09);
+    }
+
+    // Secondary diagonal walking routes create a more organic park grid.
+    group.append('path')
+        .attr('class', 'city-park-path city-park-path-wide')
+        .attr(
+            'd',
+            `M ${-width * 0.82} ${depth * 1.30} ` +
+            `Q ${-width * 0.32} ${depth * 0.62} ${width * 0.05} ${depth * 0.88} ` +
+            `T ${width * 0.82} ${depth * 0.54}`,
+        );
+
+    group.append('path')
+        .attr('class', 'city-park-path')
+        .attr(
+            'd',
+            `M ${-width * 0.56} ${depth * 0.28} ` +
+            `Q ${width * 0.08} ${depth * 0.90} ${width * 0.62} ${depth * 1.65}`,
+        );
+
+    // Benches beside the paths.
+    const benchSpots: Point[] = [
+        [-width * 0.45, depth * 0.88],
+        [width * 0.48, depth * 1.15],
+    ];
+
+    benchSpots.forEach(([bx, by], index) => {
+        if (random(`${seed}-bench-${index}`) < 0.40) return;
+
+        line(
+            group,
+            [bx - width * 0.055, by],
+            [bx + width * 0.055, by],
+            '#987052',
+            1.5,
+            'city-park-bench',
+        );
+
+        line(
+            group,
+            [bx - width * 0.045, by - 1],
+            [bx + width * 0.045, by - 1],
+            '#d2a779',
+            0.8,
+            'city-park-bench-seat',
+        );
+    });
+
+    // A few additional warm lights make the paths readable at night.
+    for (let i = 0; i < 3; i++) {
+        const lampX =
+            (random(`${seed}-extra-lamp-${i}-x`) - 0.5) * width * 1.35;
+        const lampY =
+            depth * (0.35 + random(`${seed}-extra-lamp-${i}-y`) * 1.30);
+
+        group.append('circle')
+            .attr('class', 'city-park-lamp-glow')
+            .attr('cx', lampX)
+            .attr('cy', lampY)
+            .attr('r', Math.max(1.2, depth * 0.10));
+
+        group.append('circle')
+            .attr('class', 'city-park-lamp')
+            .attr('cx', lampX)
+            .attr('cy', lampY)
+            .attr('r', Math.max(0.45, depth * 0.045));
     }
 };
 
@@ -1364,6 +1455,121 @@ const drawLightningConductor = (
         .attr('fill', '#fff1be');
 };
 
+
+// ---------------------------------------------------------
+// NEW YORK LANDMARK: EMPIRE STATE BUILDING
+// ---------------------------------------------------------
+
+const addEmpireState = (
+    group: Group,
+    width: number,
+    depth: number,
+    height: number,
+    seed: string,
+): void => {
+    // Art Deco setbacks: broad lower floors taper toward the crown.
+    const sections = [
+        { ratio: 1.00, heightRatio: 0.35 },
+        { ratio: 0.84, heightRatio: 0.20 },
+        { ratio: 0.69, heightRatio: 0.16 },
+        { ratio: 0.54, heightRatio: 0.13 },
+        { ratio: 0.40, heightRatio: 0.09 },
+        { ratio: 0.28, heightRatio: 0.07 },
+    ];
+
+    let elevation = 0;
+
+    sections.forEach((section, index) => {
+        const sectionHeight = height * section.heightRatio;
+        const sectionWidth = width * section.ratio;
+        const sectionDepth = depth * section.ratio;
+
+        drawVolume(
+            group,
+            sectionWidth,
+            sectionDepth,
+            sectionHeight,
+            `${seed}-empire-section-${index}`,
+            'classic-glass',
+            {
+                baseElevation: elevation,
+                columns: Math.max(4, Math.ceil(sectionWidth / 2.2)),
+            },
+        );
+
+        elevation -= sectionHeight;
+    });
+
+    // Raised Art Deco crown at the top of the final setback.
+    const crownY = -height;
+    const crownWidth = width * 0.20;
+    const crownDepth = depth * 0.20;
+    const crownHeight = Math.max(4, height * 0.035);
+
+    polygon(
+        group,
+        [
+            [-crownWidth, crownDepth + crownY],
+            [0, crownDepth * 2 + crownY],
+            [crownWidth, crownDepth + crownY],
+            [0, crownY - crownHeight],
+        ],
+        'city-empire-crown',
+        '#4a7182',
+        '#c5dce4',
+        0.85,
+    );
+
+    // Tall, clearly visible antenna above the crown.
+    const mastHeight = Math.max(13, height * 0.13);
+    const mastBaseY = crownY - crownHeight;
+    const mastTipY = mastBaseY - mastHeight;
+
+    line(
+        group,
+        [0, mastBaseY],
+        [0, mastTipY],
+        '#061522',
+        3.0,
+        'city-empire-mast-outline',
+    );
+    line(
+        group,
+        [0, mastBaseY],
+        [0, mastTipY],
+        '#e7f5fa',
+        1.35,
+        'city-empire-mast',
+    );
+
+    [0.25, 0.48, 0.70].forEach((fraction) => {
+        const braceY = mastBaseY - mastHeight * fraction;
+        const braceWidth = width * (0.12 - fraction * 0.10);
+
+        line(
+            group,
+            [-braceWidth, braceY + 1],
+            [braceWidth, braceY + 1],
+            '#b6d9e5',
+            0.85,
+            'city-empire-mast-brace',
+        );
+    });
+
+    group.append('circle')
+        .attr('class', 'city-antenna-beacon-halo')
+        .attr('cx', 0)
+        .attr('cy', mastTipY)
+        .attr('r', 3.0);
+
+    group.append('circle')
+        .attr('class', 'city-antenna-beacon')
+        .attr('cx', 0)
+        .attr('cy', mastTipY)
+        .attr('r', 1.5)
+        .attr('fill', '#fff1be');
+};
+
 // ---------------------------------------------------------
 // MODERN GLASS TYPE 1: NEEDLE
 // ---------------------------------------------------------
@@ -1526,6 +1732,10 @@ const renderBuilding = (
         case 'cantilever':
             addCantilever(group, width, depth, height, seed);
             break;
+
+        case 'empire-state':
+            addEmpireState(group, width, depth, height, seed);
+            break;
     }
 };
 
@@ -1619,6 +1829,15 @@ export const createCityContrib = (
             palette: Math.floor(random(`${seed}-palette`) * 8),
         };
     });
+
+    // One deterministic Manhattan landmark: the tallest occupied plot.
+    const landmark = plots
+        .filter((plot) => plot.day.contributionCount > 0)
+        .sort((a, b) => b.height - a.height || a.index - b.index)[0];
+
+    if (landmark && landmark.height >= 65) {
+        landmark.style = 'empire-state';
+    }
 
     // Ground is drawn before every building.
     plots.forEach((plot) => {

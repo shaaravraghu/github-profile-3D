@@ -10,9 +10,9 @@ const createColors = (settings: type.Settings): string => {
     const cssColors: string[] = [];
 
     cssColors.push(
-        `.fill-bg { fill: #020f1f !important; }`,
-        `.stroke-bg { stroke: #020f1f !important; }`,
-        `svg { background-color: #020f1f !important; }`,
+        `.fill-bg { fill: #000d1c !important; }`,
+        `.stroke-bg { stroke: #000d1c !important; }`,
+        `svg { background-color: #000d1c !important; }`,
     );
 
     if (

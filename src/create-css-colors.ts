@@ -10,9 +10,9 @@ const createColors = (settings: type.Settings): string => {
     const cssColors: string[] = [];
 
     cssColors.push(
-        `.fill-bg { fill: #071525 !important; }`,
-        `.stroke-bg { stroke: #071525 !important; }`,
-        `svg { background-color: #071525 !important; }`,
+        `.fill-bg { fill: #020f1f !important; }`,
+        `.stroke-bg { stroke: #020f1f !important; }`,
+        `svg { background-color: #020f1f !important; }`,
     );
 
     if (
@@ -717,7 +717,7 @@ const createColors = (settings: type.Settings): string => {
 
     if (settings.type === 'bitmap') {
         settings.contribPatterns.forEach((pattern, i) => {
-            const topBack = pattern.top.backgroundColor;
+            const topBack = pattern.top.Color;
             const topFore = pattern.top.foregroundColor;
 
             const rightBack = pattern.right.backgroundColor

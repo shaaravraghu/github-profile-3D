@@ -1423,7 +1423,7 @@ const DARKER_LEFT = 0.5;
 const DARKER_TOP = 0;
 const createColors = (settings) => {
     const cssColors = [];
-    cssColors.push(`.fill-bg { fill: #071525 !important; }`, `.stroke-bg { stroke: #071525 !important; }`, `svg { background-color: #071525 !important; }`);
+    cssColors.push(`.fill-bg { fill: #020f1f !important; }`, `.stroke-bg { stroke: #020f1f !important; }`, `svg { background-color: #020f1f !important; }`);
     if (settings.type === 'normal' ||
         settings.type === 'season' ||
         settings.type === 'rainbow' ||

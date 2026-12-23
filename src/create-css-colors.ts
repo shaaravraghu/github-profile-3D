@@ -717,7 +717,7 @@ const createColors = (settings: type.Settings): string => {
 
     if (settings.type === 'bitmap') {
         settings.contribPatterns.forEach((pattern, i) => {
-            const topBack = pattern.top.Color;
+            const topBack = pattern.top.backgroundColor;
             const topFore = pattern.top.foregroundColor;
 
             const rightBack = pattern.right.backgroundColor
